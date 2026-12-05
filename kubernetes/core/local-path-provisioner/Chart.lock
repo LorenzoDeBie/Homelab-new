@@ -1,6 +1,6 @@
 dependencies:
 - name: local-path-provisioner
   repository: https://charts.containeroo.ch
-  version: 0.0.38
-digest: sha256:213e2b062f2fc6b2086d8a713d04e4baa69eac2f35e6109f2b9a20a51a8f66c1
-generated: "2026-08-16T16:26:32.504554+02:00"
+  version: 0.0.39
+digest: sha256:076ce452d0693954e3b37480a14c12708af43f9442b6b793d176ca0654debac6
+generated: "2026-12-05T04:15:20.151461604Z"
