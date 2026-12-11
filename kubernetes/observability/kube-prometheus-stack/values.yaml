@@ -262,6 +262,13 @@ kube-prometheus-stack:
             repeat_interval: 1m
             continue: false
 
+          # High load is not something to act on by itself. Keep it in Prometheus
+          # and Grafana, but don't send it.
+          - receiver: 'null'
+            matchers:
+              - alertname="NodeSystemSaturation"
+            continue: false
+
           # Critical alerts: faster repeat, but still muted at night
           - receiver: 'telegram'
             matchers:
@@ -288,6 +295,7 @@ kube-prometheus-stack:
 
       # Notification receivers
       receivers:
+        - name: 'null'
         - name: 'heartbeat'
           webhook_configs:
             - url_file: /etc/alertmanager/secrets/alertmanager-heartbeat/url
