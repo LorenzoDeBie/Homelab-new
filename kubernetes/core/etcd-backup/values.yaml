@@ -25,7 +25,7 @@ talosEndpoint: ""
 images:
   talosctlImage:
     repository: ghcr.io/siderolabs/talosctl
-    tag: v1.12.5
+    tag: v1.15.0@sha256:b11cfd5c80686481e074072dfa07c4588336285be0de42dde7e67f047f857533
   etcdutlImage:
     repository: gcr.io/etcd-development/etcd
     tag: v3.6.15
