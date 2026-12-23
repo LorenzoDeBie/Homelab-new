@@ -1,173 +1,189 @@
-# Talos Upgrade Guide
+# Talos config and upgrades
 
-This document describes how to upgrade Talos OS and Kubernetes on the homelab cluster.
+How to change the Talos machine config, and how to upgrade Talos and Kubernetes. Run everything
+from the `talos/` directory.
 
-## Prerequisites
+## How the config is built
 
-- `talosctl` and `talhelper` CLI tools installed
-- Access to the cluster node (192.168.30.50)
-- Renovate PR merged with the new version in `talconfig.yaml`
+`./render.sh` runs `talosctl gen config` once per node and applies the patches on top.
 
-## Upgrade Process
+| File | Holds |
+|------|-------|
+| `cluster.env` | Cluster name, endpoint, Talos and Kubernetes versions, config format |
+| `nodes.conf` | One line per node: role, address and schematic, in upgrade order |
+| `schematics/` | System extensions per kind of node |
+| `patches/all.yaml` | Settings for every node |
+| `patches/controlplane.yaml` | Settings for control plane nodes |
+| `patches/nodes/` | Hostname, address and other per-node settings |
+| `talsecret.sops.yaml` | The cluster's keys and tokens, encrypted with SOPS |
 
-### 1. Merge the Renovate PR
+The rendered files in `clusterconfig/` contain every cluster secret in plain text. That directory
+is git-ignored. Never commit these files, and don't paste them or a diff of them anywhere.
+Rendering needs the age key; `./render.sh check` doesn't.
 
-Renovate creates PRs when new Talos or Kubernetes versions are available. Review and merge the PR on GitHub.
+## Set up your shell
 
-### 2. Pull changes locally
-
-```bash
-cd ~/Developer/homelab-new
-git pull origin main
-```
-
-### 3. Regenerate Talos configs
+Every command below uses these:
 
 ```bash
 cd talos
-talhelper genconfig
+./render.sh
+export TALOSCONFIG=$PWD/clusterconfig/talosconfig
+CP=$(awk '$2 == "controlplane" {print $3; exit}' nodes.conf)
+NODES=$(awk '!/^#/ && NF {print $3}' nodes.conf | paste -sd, -)
 ```
 
-This regenerates `clusterconfig/homelab-talos-cp01.yaml` with the new version.
+Use a `talosctl` of the same minor version as the cluster is moving to.
 
-### 4. Check current versions
+## Change the config
+
+1. Edit the patches on a branch, run `./render.sh check` and open a PR.
+2. After the merge, run `./render.sh` and preview the change on one node:
+
+   ```bash
+   NAME=<node name>
+   IP=$(awk -v n="$NAME" '$1 == n {print $3}' nodes.conf)
+   talosctl --nodes $IP apply-config --file clusterconfig/homelab-$NAME.yaml --dry-run
+   ```
+
+   The preview also shows any setting on the node that differs from Git.
+3. Run it again without `--dry-run`, check the node's health, then do the next node.
+
+ArgoCD doesn't manage any of this. Merging a change here does nothing until you apply it.
+
+## Upgrade Talos
+
+Upgrade to the latest patch of the current minor, then of the next minor, and so on. Never skip a
+minor: Talos only tests upgrades between adjacent ones. Renovate's PR names the newest release,
+which can be several steps away.
+
+Check first:
+
+- The [Talos release notes](https://github.com/siderolabs/talos/releases) of the target version.
+- The [support matrix](https://docs.siderolabs.com/talos/latest/getting-started/support-matrix).
+  The new Talos must support the Kubernetes version the cluster runs now.
+
+For each step:
+
+1. Set `TALOS_VERSION` in `cluster.env` on a branch. Leave `CONFIG_FORMAT` alone. Bump
+   `talosctlImage` and `etcdutlImage` in `kubernetes/core/etcd-backup/values.yaml` in the same PR,
+   to match the new Talos and the etcd version it ships.
+2. Check that the cluster is healthy, and take an etcd snapshot outside the repo. The snapshot
+   contains all Kubernetes secrets, so delete it when you're done.
+
+   ```bash
+   talosctl --nodes $CP health
+   talosctl --nodes $CP etcd snapshot ~/etcd-before-upgrade.db
+   ```
+
+3. Print the upgrade commands:
+
+   ```bash
+   ./render.sh upgrade-commands
+   ```
+
+   Each one uses the Image Factory image for that node's schematic. Never use the plain
+   `ghcr.io/siderolabs/installer` image: it has no extensions, so Plex would lose the GPU.
+4. Run them **one node at a time**, from top to bottom. After each node:
+
+   ```bash
+   talosctl --nodes $CP health
+   kubectl get nodes -o wide
+   ```
+
+   Continue only when all nodes are `Ready` on the expected version. Plex is down while its node
+   reboots, and the Kubernetes API while the control plane does. Apps keep running then.
+5. Check that every node kept its extensions, and that the Plex node still offers its GPU:
+
+   ```bash
+   talosctl --nodes $NODES get extensions
+   kubectl get nodes -o custom-columns='NAME:.metadata.name,GPU:.status.allocatable.gpu\.intel\.com/i915'
+   ```
+
+   Compare the extensions with `schematics/`. The node with the `gpu` schematic must show a GPU
+   count.
+6. Merge the PR, so Git matches the nodes again.
+
+## Upgrade Kubernetes
+
+Upgrade one minor at a time, and only to versions the running Talos supports. Take a new etcd
+snapshot first, as above.
+
+1. Set `KUBERNETES_VERSION` in `cluster.env` on a branch.
+2. Preview the upgrade. This also warns about removed APIs that are still in use:
+
+   ```bash
+   source ./cluster.env
+   talosctl --nodes $CP upgrade-k8s --to ${KUBERNETES_VERSION#v} --dry-run
+   ```
+
+3. Run it without `--dry-run`. It upgrades the control plane first, then the kubelet on each
+   node, and updates the machine config on the nodes itself. The nodes don't reboot.
+4. Check the result:
+
+   ```bash
+   talosctl --nodes $CP health
+   kubectl get nodes -o wide
+   kubectl get pods -A | grep -vE 'Running|Completed'
+   kubectl -n argocd get applications
+   ```
+
+   Also open one internal and one public app, because Cilium provides the ingress.
+5. Merge the PR.
+
+## Roll back
+
+- **Talos:** `talosctl --nodes <node address> rollback` boots the previous version. On the control
+  plane this can fail if the upgrade also moved etcd to a new minor. Restore the etcd snapshot in
+  that case.
+- **Kubernetes:** don't go back a minor. Fix the problem on the new version, or restore the etcd
+  snapshot.
+
+If a node doesn't come back, open its console in Proxmox.
+
+## Change a node's extensions
+
+A schematic's ID is the SHA-256 of its file, so formatting counts: keep the layout of the
+existing files, without comments. After you change or add one, register it with the Image
+Factory and check that the ID it returns matches:
 
 ```bash
-# Current Talos version
-talosctl --talosconfig clusterconfig/talosconfig --nodes 192.168.30.50 version
-
-# Current Kubernetes version
-kubectl version
+curl -X POST --data-binary @schematics/<name>.yaml https://factory.talos.dev/schematics
+openssl dgst -sha256 -r schematics/<name>.yaml
 ```
 
-### 5. Review release notes
+The extensions change when you run the node's upgrade command, also when the version stays the same.
 
-Before upgrading, check the release notes for breaking changes:
+## Config format
 
-- **Talos**: https://github.com/siderolabs/talos/releases
-- **Kubernetes**: https://github.com/kubernetes/kubernetes/releases
+`CONFIG_FORMAT` sets which generation of the machine config `talosctl` writes. Newer Talos versions
+still accept older formats, so it stays put during an upgrade. From v1.14 on, the format moves many
+settings into documents of their own, and the current patches no longer fit. Raise it in a separate
+PR, together with the patches.
 
-## Talos OS Upgrade
+## Kubelet serving certificates
 
-Upgrade the Talos OS image on the node:
+Each kubelet asks the cluster to sign its serving certificate, and nothing approves those requests
+automatically. A certificate lasts a year. Without a valid one, `kubectl logs`, `kubectl exec` and
+metrics fail for that node.
+
+Check when they expire:
 
 ```bash
-# Replace v1.x.x with the target version from talconfig.yaml
-talosctl --talosconfig clusterconfig/talosconfig --nodes 192.168.30.50 upgrade \
-  --image ghcr.io/siderolabs/installer:v1.x.x
+for ip in ${NODES//,/ }; do
+  echo "$ip $(echo | openssl s_client -connect $ip:10250 2>/dev/null | openssl x509 -noout -enddate)"
+done
 ```
 
-The node will:
-1. Download the new Talos image
-2. Stage the upgrade
-3. Reboot automatically
-
-### Wait for node recovery
+A node with a missing or expiring certificate makes a new request about every 15 minutes, and
+only waits for the latest one. Approve one that is a few minutes old at most:
 
 ```bash
-# Monitor health (may take 2-5 minutes)
-talosctl --talosconfig clusterconfig/talosconfig --nodes 192.168.30.50 health
-
-# Verify new version
-talosctl --talosconfig clusterconfig/talosconfig --nodes 192.168.30.50 version
+kubectl get csr --field-selector spec.signerName=kubernetes.io/kubelet-serving \
+  --sort-by=.metadata.creationTimestamp
+kubectl describe csr <name>
+kubectl certificate approve <name>
 ```
 
-## Kubernetes Upgrade
-
-If updating Kubernetes version, apply the new machine config after the Talos upgrade:
-
-```bash
-talosctl --talosconfig clusterconfig/talosconfig --nodes 192.168.30.50 \
-  apply-config --file clusterconfig/homelab-talos-cp01.yaml
-```
-
-Then trigger the Kubernetes upgrade:
-
-```bash
-talosctl --talosconfig clusterconfig/talosconfig --nodes 192.168.30.50 \
-  upgrade-k8s --to v1.x.x
-```
-
-### Verify Kubernetes
-
-```bash
-kubectl get nodes
-kubectl get pods -A
-```
-
-## Expected Downtime
-
-| Operation | Downtime |
-|-----------|----------|
-| Talos upgrade | ~2-5 minutes (reboot) |
-| Kubernetes upgrade | ~1-2 minutes (API restart) |
-
-**Note**: This is a single-node cluster. All workloads will be unavailable during upgrades.
-
-## Rollback
-
-### Talos Rollback
-
-If the Talos upgrade fails, rollback to the previous version:
-
-```bash
-talosctl --talosconfig clusterconfig/talosconfig --nodes 192.168.30.50 rollback
-```
-
-### Kubernetes Rollback
-
-Kubernetes rollback requires reverting `kubernetesVersion` in `talconfig.yaml`, regenerating configs, and re-applying.
-
-## Troubleshooting
-
-### Node not coming back up
-
-1. Check Proxmox console for boot issues
-2. Verify network connectivity
-3. Check Talos logs via console
-
-### Kubernetes pods not starting
-
-```bash
-# Check node status
-kubectl describe node talos-cp01
-
-# Check system pods
-kubectl get pods -n kube-system
-
-# Check Cilium status
-cilium status
-```
-
-### Health check failing
-
-```bash
-# Detailed health info
-talosctl --talosconfig clusterconfig/talosconfig --nodes 192.168.30.50 health --verbose
-
-# Service status
-talosctl --talosconfig clusterconfig/talosconfig --nodes 192.168.30.50 services
-```
-
-## Version Compatibility
-
-Talos versions support specific Kubernetes version ranges. Always check the [Talos support matrix](https://www.talos.dev/latest/introduction/support-matrix/) before upgrading.
-
-| Talos Version | Kubernetes Range |
-|---------------|------------------|
-| v1.12.x | v1.32.x - v1.35.x |
-
-## Quick Reference
-
-```bash
-# Set these for convenience
-export TALOSCONFIG=~/Developer/homelab-new/talos/clusterconfig/talosconfig
-export NODE=192.168.30.50
-
-# Common commands
-talosctl --nodes $NODE version
-talosctl --nodes $NODE health
-talosctl --nodes $NODE services
-talosctl --nodes $NODE logs kubelet
-talosctl --nodes $NODE dmesg
-```
+Approve it only if the requesting user is `system:node:<node>`, and the names and address in it
+belong to that node.

@@ -58,8 +58,8 @@ NAS as far as the cluster depends on it, Tailscale and the Cloudflare tunnel.
 
 ## 3. Topology
 
-Described by role. Concrete names, IPs and versions live in `talos/talconfig.yaml` and
-`terraform/proxmox/`.
+Described by role. Concrete names, IPs and versions live in `talos/nodes.conf`,
+`talos/cluster.env` and `terraform/proxmox/`.
 
 - **Proxmox host with iGPU:** the control-plane VM and the Plex worker VM (iGPU passthrough).
   Also a Pi-hole container.

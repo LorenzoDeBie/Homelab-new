@@ -21,7 +21,6 @@ Install all required CLI tools on your workstation.
 # Core tools
 brew install terraform
 brew install talosctl
-brew install talhelper
 brew install kubectl
 brew install helm
 brew install argocd
@@ -45,11 +44,6 @@ sudo apt update && sudo apt install terraform
 
 # talosctl
 curl -sL https://talos.dev/install | sh
-
-# talhelper
-curl -sLO https://github.com/budimanjojo/talhelper/releases/latest/download/talhelper_linux_amd64.tar.gz
-tar xzf talhelper_linux_amd64.tar.gz
-sudo mv talhelper /usr/local/bin/
 
 # kubectl
 curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
@@ -77,7 +71,6 @@ sudo apt install age
 # Run these commands to verify all tools are installed
 terraform version
 talosctl version --client
-talhelper --version
 kubectl version --client
 helm version
 argocd version --client
@@ -91,7 +84,6 @@ Expected output (versions may vary):
 Terraform v1.9.x
 Client:
     Tag:         v1.9.1
-talhelper version x.x.x
 Client Version: v1.32.x
 version.BuildInfo{Version:"v3.x.x"}
 argocd: v2.x.x

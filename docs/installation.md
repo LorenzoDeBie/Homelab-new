@@ -117,41 +117,31 @@ Review and update the Talos configuration:
 ```bash
 cd ../../talos
 
-# Review talconfig.yaml and update:
-# - IP addresses if different
-# - Domain names
-# - Any other customizations
-vim talconfig.yaml
+# Review these files and update them for your network:
+# - cluster.env      cluster endpoint, certificate names, versions
+# - nodes.conf       node names, roles and addresses
+# - patches/nodes/   one file per node, with the same address and its gateway
+# - patches/all.yaml DNS and time servers
 ```
 
-Key settings to verify in `talconfig.yaml`:
+For a new cluster, also replace the cluster secrets. Write the plain-text file outside the repo:
 
-```yaml
-clusterName: homelab
-talosVersion: v1.9.1
-kubernetesVersion: v1.32.0
-endpoint: https://192.168.30.50:6443
-
-nodes:
-  - hostname: talos-cp01
-    ipAddress: 192.168.30.50
-    networkInterfaces:
-      - addresses:
-          - 192.168.30.50/24  # Primary: Kubernetes API endpoint
-          - 192.168.30.51/24  # Secondary: Kubelet node IP
-    # ... additional network configuration
+```bash
+talosctl gen secrets --output-file /tmp/talsecret.yaml
+sops --encrypt --filename-override talos/talsecret.sops.yaml /tmp/talsecret.yaml > talsecret.sops.yaml
+rm /tmp/talsecret.yaml
 ```
 
-> **Important**: The node requires two IP addresses. The primary IP is used for the Kubernetes API endpoint, while the secondary IP is used as the kubelet's node IP. This is necessary because Talos excludes the cluster endpoint IP from kubelet node IP selection, which would otherwise break `kubectl port-forward`. See [Networking - Talos Node IP Configuration](networking.md#talos-node-ip-configuration) for details.
+To rebuild the existing cluster, keep `talsecret.sops.yaml` as it is.
 
 ### 1.7 Generate Talos Configs
 
 ```bash
 # Generate configuration files
-talhelper genconfig
+./render.sh
 
 # This creates:
-# - clusterconfig/homelab-talos-cp01.yaml  (node config)
+# - clusterconfig/homelab-<node>.yaml      (one per node)
 # - clusterconfig/talosconfig               (client config)
 ```
 
@@ -601,7 +591,7 @@ See [Applications Documentation](applications.md) for:
 Securely back up these files:
 
 1. **age.key**: SOPS private key - required to decrypt any secrets
-2. **talos/clusterconfig/**: Talos configuration and secrets
+2. **talos/talsecret.sops.yaml**: Talos cluster secrets - in Git, encrypted with the age key
 3. **terraform.tfvars**: Infrastructure configuration (if contains sensitive data)
 
 ### Cleanup

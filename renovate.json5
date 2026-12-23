@@ -80,7 +80,7 @@
       ],
     },
     {
-      // Must follow talosVersion and the etcd minor Talos ships: bump by hand.
+      // Must follow TALOS_VERSION and the etcd minor Talos ships: bump by hand.
       matchPackageNames: [
         'ghcr.io/siderolabs/talosctl',
         'gcr.io/etcd-development/etcd',
@@ -116,10 +116,10 @@
     {
       customType: 'regex',
       managerFilePatterns: [
-        '/talos/talconfig\\.yaml$/',
+        '/talos/cluster\\.env$/',
       ],
       matchStrings: [
-        'talosVersion:\\s*(?<currentValue>v[\\d\\.]+)',
+        'TALOS_VERSION=(?<currentValue>v[\\d\\.]+)',
       ],
       depNameTemplate: 'siderolabs/talos',
       datasourceTemplate: 'github-releases',
@@ -127,10 +127,10 @@
     {
       customType: 'regex',
       managerFilePatterns: [
-        '/talos/talconfig\\.yaml$/',
+        '/talos/cluster\\.env$/',
       ],
       matchStrings: [
-        'kubernetesVersion:\\s*(?<currentValue>v[\\d\\.]+)',
+        'KUBERNETES_VERSION=(?<currentValue>v[\\d\\.]+)',
       ],
       depNameTemplate: 'kubernetes/kubernetes',
       datasourceTemplate: 'github-releases',

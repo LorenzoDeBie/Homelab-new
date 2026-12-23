@@ -48,7 +48,8 @@ docs.
 
 | What | Source |
 |------|--------|
-| Nodes, IPs, Talos/K8s versions, extensions | `talos/talconfig.yaml` |
+| Nodes, IPs, Talos/K8s versions, extensions | `talos/nodes.conf`, `talos/cluster.env`, `talos/schematics/` |
+| Talos machine config | `talos/patches/`, rendered by `talos/render.sh` |
 | VMs and Proxmox hosts | `terraform/proxmox/` (real values sit in a git-ignored `*.tfvars`) |
 | What ArgoCD deploys | `kubernetes/{core,apps,observability}/**/*application.yaml` |
 | Public hostnames (tunnel) | `kubernetes/core/cloudflared/application.yaml` |
@@ -78,8 +79,8 @@ wins. Fix the docs if you're touching that area anyway.
 ## Known traps
 
 - **Talos upgrades must use the factory image for each node's schematic.** wk01 needs `i915`
-  for Plex transcoding. Use `talhelper gencommand upgrade`, never the plain
-  `ghcr.io/siderolabs/installer` image. `talos/UPGRADE.md` is wrong about this.
+  for Plex transcoding. Use `talos/render.sh upgrade-commands` and follow `talos/UPGRADE.md`;
+  never use the plain `ghcr.io/siderolabs/installer` image.
 - **Plex is pinned to `talos-wk01`** (iGPU passthrough), and its config is on `local-path` on
   that node, with a nightly copy to NFS. Don't move it or change its storage casually.
 - **Cilium and Gateway API CRD versions are coupled.** Bump the CRDs in `core/gateway-api`
@@ -96,8 +97,8 @@ Run whatever applies; none of these needs cluster access:
 # Helm umbrella chart
 cd kubernetes/<category>/<app> && helm dependency build && helm template . -f values.yaml >/dev/null
 
-# Talos config (writes to the git-ignored talos/clusterconfig/)
-cd talos && talhelper genconfig
+# Talos config (uses throwaway secrets, needs no age key)
+talos/render.sh check
 
 # Terraform
 cd terraform/proxmox && terraform init -backend=false && terraform validate

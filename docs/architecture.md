@@ -310,7 +310,10 @@ homelab/
 │   │   └── media/
 │   └── observability/
 ├── talos/
-│   └── talconfig.yaml
+│   ├── cluster.env         # Versions and cluster settings
+│   ├── nodes.conf          # Nodes, addresses, schematics
+│   ├── patches/            # Machine config patches
+│   └── render.sh           # Renders the machine configs
 └── terraform/
     └── proxmox/
 ```

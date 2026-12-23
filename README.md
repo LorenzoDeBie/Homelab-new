@@ -28,7 +28,7 @@ TrueNAS
 
 ```bash
 # macOS
-brew install terraform talosctl talhelper kubectl helm argocd sops age
+brew install terraform talosctl kubectl helm argocd sops age
 
 # Verify installations
 terraform version
@@ -129,8 +129,8 @@ terraform apply
 ```bash
 cd talos
 
-# Generate Talos configs using talhelper
-talhelper genconfig
+# Generate the Talos configs (see talos/UPGRADE.md)
+./render.sh
 
 # Apply config to the node (VM must be running and booted from ISO)
 talosctl apply-config --insecure \
@@ -381,25 +381,13 @@ kubernetes/core/authentik/secrets.sops.yaml
 
 ## Maintenance
 
-### Update Talos
+### Update Talos and Kubernetes
 
-```bash
-# Download new Talos version
-# Update talos/talconfig.yaml with new version
-
-# Generate new configs
-cd talos
-talhelper genconfig
-
-# Apply upgrade
-talosctl --talosconfig clusterconfig/talosconfig \
-  --nodes 192.168.30.50 \
-  upgrade --image ghcr.io/siderolabs/installer:v1.9.x
-```
+Follow [talos/UPGRADE.md](talos/UPGRADE.md).
 
 ### Backup
 
-- **Talos configs**: `talos/clusterconfig/` (encrypted, keep secure)
+- **Talos configs**: in Git. `talos/clusterconfig/` is generated and holds plain-text secrets, so never commit it
 - **SOPS age key**: `age.key` (CRITICAL - keep multiple backups)
 - **Application data**: NFS shares on TrueNAS (configure TrueNAS snapshots)
 
@@ -448,7 +436,7 @@ kubectl get nodes -o wide
 
 If INTERNAL-IP is `<none>`, the issue is that the cluster endpoint IP matches the node IP, and Talos excludes it. The fix requires:
 
-1. A secondary IP on the node for the kubelet (configured in `talos/talconfig.yaml`)
+1. A secondary IP on the node for the kubelet (configured in `talos/patches/nodes/`)
 2. `nodeIP.validSubnets` set to the secondary IP
 
 After applying config changes:

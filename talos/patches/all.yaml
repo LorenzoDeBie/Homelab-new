@@ -1,0 +1,46 @@
+# Applied to every node.
+machine:
+  # Required sysctls for Cilium
+  sysctls:
+    net.core.somaxconn: "65535"
+    net.core.rmem_max: "2500000"
+    net.core.wmem_max: "2500000"
+  time:
+    servers:
+      - time.cloudflare.com
+  # Pi-hole
+  network:
+    nameservers:
+      - 192.168.30.45
+      - 192.168.30.5
+  kubelet:
+    extraArgs:
+      # Nothing in the cluster approves the resulting CSRs. See UPGRADE.md,
+      # "Kubelet serving certificates".
+      rotate-server-certificates: "true"
+    extraMounts:
+      # Mount for NFS and for Talos user volumes under /var/mnt.
+      # rbind, not bind: a plain bind mount does not carry submounts, so
+      # a user volume already mounted at boot (before kubelet starts) is
+      # invisible to kubelet, which then writes to the bare directory on
+      # the EPHEMERAL partition instead. rshared only helps for mounts
+      # created after kubelet is running.
+      - destination: /var/mnt
+        type: bind
+        source: /var/mnt
+        options:
+          - rbind
+          - rshared
+          - rw
+cluster:
+  # Cilium is the CNI, so disable the default Flannel
+  network:
+    cni:
+      name: none
+---
+# The first network device, whatever its name. The address is set per node.
+apiVersion: v1alpha1
+kind: LinkAliasConfig
+name: ethSel0
+selector:
+  match: glob("0*", link.bus_path)
