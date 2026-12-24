@@ -8,44 +8,44 @@
 # Deleting a talos_machine only removes it from the state. The node itself is not reset.
 
 resource "talos_machine" "wk03" {
-  node                            = local.nodes["talos-wk03"].address
+  node                            = var.nodes["talos-wk03"].address
   image                           = local.images["talos-wk03"]
   machine_configuration_wo        = ephemeral.talos_machine_configuration.node["talos-wk03"].machine_configuration
-  client_configuration_wo         = local.client_configuration
-  kubeconfig_wo                   = local.kubeconfig
+  client_configuration_wo         = ephemeral.talos_client_configuration.admin.client_configuration
+  kubeconfig_wo                   = ephemeral.talos_cluster_kubeconfig.admin.kubeconfig_raw
   ignore_kubernetes_upgrade_drift = true
 }
 
 resource "talos_machine" "wk02" {
   depends_on = [talos_machine.wk03]
 
-  node                            = local.nodes["talos-wk02"].address
+  node                            = var.nodes["talos-wk02"].address
   image                           = local.images["talos-wk02"]
   machine_configuration_wo        = ephemeral.talos_machine_configuration.node["talos-wk02"].machine_configuration
-  client_configuration_wo         = local.client_configuration
-  kubeconfig_wo                   = local.kubeconfig
+  client_configuration_wo         = ephemeral.talos_client_configuration.admin.client_configuration
+  kubeconfig_wo                   = ephemeral.talos_cluster_kubeconfig.admin.kubeconfig_raw
   ignore_kubernetes_upgrade_drift = true
 }
 
 resource "talos_machine" "wk01" {
   depends_on = [talos_machine.wk02]
 
-  node                            = local.nodes["talos-wk01"].address
+  node                            = var.nodes["talos-wk01"].address
   image                           = local.images["talos-wk01"]
   machine_configuration_wo        = ephemeral.talos_machine_configuration.node["talos-wk01"].machine_configuration
-  client_configuration_wo         = local.client_configuration
-  kubeconfig_wo                   = local.kubeconfig
+  client_configuration_wo         = ephemeral.talos_client_configuration.admin.client_configuration
+  kubeconfig_wo                   = ephemeral.talos_cluster_kubeconfig.admin.kubeconfig_raw
   ignore_kubernetes_upgrade_drift = true
 }
 
 resource "talos_machine" "cp02" {
   depends_on = [talos_machine.wk01]
 
-  node                            = local.nodes["talos-cp02"].address
+  node                            = var.nodes["talos-cp02"].address
   image                           = local.images["talos-cp02"]
   machine_configuration_wo        = ephemeral.talos_machine_configuration.node["talos-cp02"].machine_configuration
-  client_configuration_wo         = local.client_configuration
-  kubeconfig_wo                   = local.kubeconfig
+  client_configuration_wo         = ephemeral.talos_client_configuration.admin.client_configuration
+  kubeconfig_wo                   = ephemeral.talos_cluster_kubeconfig.admin.kubeconfig_raw
   ignore_kubernetes_upgrade_drift = true
 }
 
@@ -54,6 +54,6 @@ resource "talos_cluster" "homelab" {
   depends_on = [talos_machine.cp02]
 
   node                    = local.control_plane
-  client_configuration_wo = local.client_configuration
-  kubernetes_version      = local.kubernetes_version
+  client_configuration_wo = ephemeral.talos_client_configuration.admin.client_configuration
+  kubernetes_version      = var.kubernetes_version
 }

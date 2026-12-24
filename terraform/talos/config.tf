@@ -1,22 +1,11 @@
 # The machine config per node: Talos defaults, plus the patches below in order.
 
 locals {
-  patches_dir    = "${path.module}/../../talos/patches"
-  schematics_dir = "${path.module}/../../talos/schematics"
+  patches_dir = "${path.module}/../../talos/patches"
 
-  # Image Factory's schematic ID is the SHA-256 of the schematic in canonical form,
-  # which is how the files in talos/schematics/ are formatted.
-  images = {
-    for name, node in local.nodes : name => format(
-      "factory.talos.dev/nocloud-installer/%s:%s",
-      filesha256("${local.schematics_dir}/${node.schematic}.yaml"),
-      local.talos_version,
-    )
-  }
-
-  # Patches that need a value from cluster.tf. The rest are plain files.
+  # Patches that need a value from terraform.tfvars. The rest are plain files.
   node_patches = {
-    for name, node in local.nodes : name => [
+    for name, node in var.nodes : name => [
       yamlencode({
         machine = {
           certSANs = local.cert_sans
@@ -39,13 +28,13 @@ locals {
         name       = "ethSel0"
         mtu        = 1500
         addresses  = [{ address = "${node.address}/24" }]
-        routes     = [{ gateway = local.gateway }]
+        routes     = [{ gateway = var.gateway }]
       }),
     ]
   }
 
   control_plane_patches = {
-    for name, node in local.nodes : name => [
+    for name, node in var.nodes : name => [
       file("${local.patches_dir}/controlplane.yaml"),
       yamlencode({
         cluster = { apiServer = { certSANs = local.cert_sans } }
@@ -57,14 +46,14 @@ locals {
 }
 
 ephemeral "talos_machine_configuration" "node" {
-  for_each = local.nodes
+  for_each = var.nodes
 
-  cluster_name       = local.cluster_name
+  cluster_name       = var.cluster_name
   cluster_endpoint   = local.cluster_endpoint
   machine_type       = each.value.role
-  machine_secrets    = local.machine_secrets
-  talos_version      = local.config_format
-  kubernetes_version = local.kubernetes_version
+  machine_secrets    = talos_machine_secrets.homelab.machine_secrets
+  talos_version      = var.config_format
+  kubernetes_version = var.kubernetes_version
 
   config_patches = concat(
     [file("${local.patches_dir}/all.yaml")],

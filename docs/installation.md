@@ -114,7 +114,7 @@ The VM will boot from the Talos ISO. You should see it in the Proxmox console sh
 
 Review these files and update them for your network:
 
-- `terraform/talos/cluster.tf`: node names, roles, addresses, gateway and versions
+- `terraform/talos/terraform.tfvars`: node names, roles, addresses, gateway and versions
 - `talos/patches/all.yaml`: DNS and time servers
 
 For a new cluster, also replace the cluster secrets, from the repo root. Write the plain-text file
@@ -128,15 +128,16 @@ rm /tmp/talsecret.yaml
 
 To rebuild the existing cluster, keep `talsecret.sops.yaml` as it is.
 
+Then put the secrets into the Terraform state, as described in "Restore the secrets" in
+[talos/UPGRADE.md](../talos/UPGRADE.md).
+
 ### 1.7 Install Talos and Bootstrap the Cluster
 
 Each VM must show the Talos maintenance screen and be reachable on the address it has in
-`cluster.tf`, for example through a DHCP reservation.
+`terraform.tfvars`, for example through a DHCP reservation.
 
 ```bash
-export SOPS_AGE_KEY_FILE=$PWD/age.key
 cd terraform/talos
-terraform init
 terraform apply
 ```
 
@@ -568,7 +569,7 @@ See [Applications Documentation](applications.md) for:
 Securely back up these files:
 
 1. **age.key**: SOPS private key - required to decrypt any secrets
-2. **talos/talsecret.sops.yaml**: Talos cluster secrets - in Git, encrypted with the age key
+2. **talos/talsecret.sops.yaml**: Backup of the Talos cluster secrets - in Git, encrypted with the age key
 3. **terraform.tfvars**: Infrastructure configuration (if contains sensitive data)
 
 ### Cleanup

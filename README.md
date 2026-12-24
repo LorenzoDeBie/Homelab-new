@@ -131,7 +131,7 @@ export SOPS_AGE_KEY_FILE=$PWD/age.key
 cd terraform/talos
 
 # Installs Talos on the nodes and bootstraps the cluster. The VMs must be booted from the ISO
-# and reachable on their addresses in cluster.tf.
+# and reachable on their addresses in terraform.tfvars.
 terraform init
 terraform apply
 

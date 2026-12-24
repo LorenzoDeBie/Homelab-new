@@ -11,6 +11,8 @@ age.key
 *.tfstate.*
 *.tfvars
 !*.tfvars.example
+# This one is tracked: it describes the cluster and holds no secrets
+!/terraform/talos/terraform.tfvars
 
 # Talos generated configs (contain secrets)
 talos/clusterconfig/

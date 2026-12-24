@@ -68,12 +68,11 @@
       pinDigests: true,
     },
     {
-      // Talos, Kubernetes and the Terraform providers that manage them. Each is a
+      // Talos, Kubernetes and the Terraform provider that manages them. Each is a
       // separate step, one minor at a time: see talos/UPGRADE.md.
       matchPackageNames: [
         'siderolabs/talos',
         'kubernetes/kubernetes',
-        'carlpett/sops',
       ],
       separateMultipleMinor: true,
       automerge: false,
@@ -119,7 +118,7 @@
     {
       customType: 'regex',
       managerFilePatterns: [
-        '/terraform/talos/cluster\\.tf$/',
+        '/terraform/talos/terraform\\.tfvars$/',
       ],
       matchStrings: [
         'talos_version\\s*=\\s*"(?<currentValue>v[\\d\\.]+)"',
@@ -130,7 +129,7 @@
     {
       customType: 'regex',
       managerFilePatterns: [
-        '/terraform/talos/cluster\\.tf$/',
+        '/terraform/talos/terraform\\.tfvars$/',
       ],
       matchStrings: [
         'kubernetes_version\\s*=\\s*"(?<currentValue>v[\\d\\.]+)"',

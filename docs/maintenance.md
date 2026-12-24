@@ -135,7 +135,7 @@ git push
 
 ### Manual etcd Backup
 
-Node address: see `terraform/talos/cluster.tf`.
+Node address: see `terraform/talos/terraform.tfvars`.
 
 ```bash
 # Create etcd snapshot

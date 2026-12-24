@@ -200,7 +200,7 @@ kube-prometheus-stack:
       ruleSelectorNilUsesHelmValues: false
 
       # etcd metrics on the control-plane node (see kubeEtcd above). The
-      # address must match the control plane in terraform/talos/cluster.tf. In
+      # address must match the control plane in terraform/talos/terraform.tfvars. In
       # talos/patches/controlplane.yaml, etcd's listen-metrics-urls opens port 2381.
       additionalScrapeConfigs:
         - job_name: kube-etcd

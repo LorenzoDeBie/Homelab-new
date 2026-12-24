@@ -7,18 +7,22 @@ both, from `terraform/talos/`.
 
 | File | Holds |
 |------|-------|
-| `terraform/talos/cluster.tf` | Versions, nodes, addresses. The file you edit most |
+| `terraform/talos/terraform.tfvars` | Versions, nodes, addresses. The file you edit most |
 | `terraform/talos/config.tf` | Builds the machine config per node from the patches |
 | `terraform/talos/main.tf` | One `talos_machine` per node, in upgrade order, and the `talos_cluster` |
-| `terraform/talos/secrets.tf` | Reads the cluster secrets |
+| `terraform/talos/variables.tf` | What each value in `terraform.tfvars` means |
+| `terraform/talos/secrets.tf` | The cluster's keys and tokens, kept in the state |
 | `talos/patches/` | Machine config settings: `all.yaml`, `controlplane.yaml`, and extras per node |
 | `talos/schematics/` | System extensions per kind of node |
-| `talos/talsecret.sops.yaml` | The cluster's keys and tokens, encrypted with SOPS |
+| `talos/talsecret.sops.yaml` | Backup of those keys and tokens, encrypted with SOPS |
 
 Things to know:
 
-- **Secrets stay out of the state and out of saved plans.** Terraform decrypts them in memory and
-  passes them through write-only arguments.
+- **The state holds the cluster's keys and tokens, and so does a saved plan file.** Anyone who can
+  read either controls the cluster. Don't share or upload them. The normal output of `plan` and
+  `apply` hides the secrets.
+- **If a plan wants to create `talos_machine_secrets`, stop.** Terraform would make new keys, which
+  the cluster doesn't accept. The state is missing: see "Restore the secrets".
 - **A plan doesn't contact the nodes.** It compares the code with what Terraform applied last, so
   it doesn't notice a change made with `talosctl`. Make changes here instead.
 - **A plan shows that a node's config changes, not what changes.** It only shows a hash. Review the
@@ -28,17 +32,18 @@ Things to know:
 
 ## Set up your shell
 
-You need `terraform`, `talosctl` and `kubectl`, and the age key:
+You need `terraform`, `talosctl` and `kubectl`:
 
 ```bash
-export SOPS_AGE_KEY_FILE=$PWD/age.key   # from the repo root
 cd terraform/talos
 terraform init
 ```
 
-The checks below also use `talosctl`, which needs a client config. To make one, from the repo root:
+The checks below also use `talosctl`, which needs a client config. To make one, you also need `sops`
+and the age key. From the repo root:
 
 ```bash
+export SOPS_AGE_KEY_FILE=$PWD/age.key
 mkdir -p -m 700 talos/clusterconfig
 sops exec-file talos/talsecret.sops.yaml 'talosctl gen config homelab https://<control plane address>:6443 \
   --with-secrets {} --output-types talosconfig --output talos/clusterconfig/talosconfig --force'
@@ -60,18 +65,22 @@ NODES=$(ip)
 
 The cluster existed before this Terraform code, so the first apply adopts it. Creating a
 `talos_machine` for a running node applies its config, and only upgrades it if its version or
-schematic differs from `cluster.tf`. Creating the `talos_cluster` skips the bootstrap when etcd
+schematic differs from `terraform.tfvars`. Creating the `talos_cluster` skips the bootstrap when etcd
 already runs.
 
-1. Check that `cluster.tf` has the versions the cluster runs now:
+Set up the remote state first (#195). With a local state, the secrets would sit in a plain-text file
+in your checkout.
+
+1. Import the cluster's secrets, as described under "Restore the secrets".
+2. Check that `terraform.tfvars` has the versions the cluster runs now:
 
    ```bash
    kubectl get nodes -o wide
    talosctl --nodes $NODES get extensions
    ```
 
-2. Take an etcd snapshot, as described under "Upgrade Talos".
-3. Adopt one node, check that it's healthy, then do the rest:
+3. Take an etcd snapshot, as described under "Upgrade Talos".
+4. Adopt one node, check that it's healthy, then do the rest:
 
    ```bash
    terraform apply -target=talos_machine.wk03
@@ -79,11 +88,23 @@ already runs.
    terraform apply
    ```
 
-The state is a local file. If you lose it, repeat these steps.
+If you ever lose the state, repeat these steps.
+
+## Restore the secrets
+
+This puts the existing keys and tokens from the encrypted backup into the state. It doesn't contact
+the cluster. From `terraform/talos/`, with `SOPS_AGE_KEY_FILE` set:
+
+```bash
+sops exec-file ../../talos/talsecret.sops.yaml 'terraform import talos_machine_secrets.homelab {}'
+terraform plan
+```
+
+The plan must not create, change or replace `talos_machine_secrets`.
 
 ## Change the config
 
-1. Edit the patches or `cluster.tf` on a branch, run the checks from `AGENTS.md` and open a PR.
+1. Edit the patches or `terraform.tfvars` on a branch, run the checks from `AGENTS.md` and open a PR.
 2. After the merge, run `terraform plan`, then `terraform apply`. It changes the nodes one by one.
 
 Don't combine a config change with a new Kubernetes version. The new version would then reach the
@@ -105,7 +126,7 @@ Check first:
 
 For each step:
 
-1. Set `talos_version` in `cluster.tf` on a branch. Leave `config_format` alone. Bump
+1. Set `talos_version` in `terraform.tfvars` on a branch. Leave `config_format` alone. Bump
    `talosctlImage` and `etcdutlImage` in `kubernetes/core/etcd-backup/values.yaml` in the same PR,
    to match the new Talos and the etcd version it ships. Merge it.
 2. Check that the cluster is healthy, and take an etcd snapshot outside the repo. The snapshot
@@ -158,7 +179,7 @@ snapshot first, as above.
    talosctl --nodes $CP upgrade-k8s --to <version> --dry-run
    ```
 
-2. Set `kubernetes_version` in `cluster.tf` on a branch, with no other changes, and merge it.
+2. Set `kubernetes_version` in `terraform.tfvars` on a branch, with no other changes, and merge it.
 3. Run `terraform plan`. Only `talos_cluster` may change. Then run `terraform apply`. It upgrades
    the control plane first, then the kubelet on each node. The nodes don't reboot.
 4. Check the result:
@@ -185,14 +206,14 @@ snapshot first, as above.
 - **Kubernetes:** don't go back a minor. Fix the problem on the new version, or restore the etcd
   snapshot.
 - **Terraform itself is the problem:** `talosctl upgrade` with the image from `terraform plan`, and
-  `talosctl upgrade-k8s`, do the same work. Update `cluster.tf` to match afterwards.
+  `talosctl upgrade-k8s`, do the same work. Update `terraform.tfvars` to match afterwards.
 
 ## Add or reinstall a node
 
-Boot the VM from the Talos ISO. It must be reachable on the address it has in `cluster.tf`, for
+Boot the VM from the Talos ISO. It must be reachable on the address it has in `terraform.tfvars`, for
 example through a DHCP reservation.
 
-- **New node:** add it to `nodes` in `cluster.tf` and add a `talos_machine` block to the chain in
+- **New node:** add it to `nodes` in `terraform.tfvars` and add a `talos_machine` block to the chain in
   `main.tf`, before the control plane.
 - **Reinstall:** run `terraform apply -replace=talos_machine.<name> -target=talos_machine.<name>`.
 
@@ -214,7 +235,7 @@ version stays the same.
 
 ## Config format
 
-`config_format` in `cluster.tf` sets which generation of the machine config Terraform writes. Newer
+`config_format` in `terraform.tfvars` sets which generation of the machine config Terraform writes. Newer
 Talos versions still accept older formats, so it stays put during an upgrade. From v1.14 on, the
 format moves many settings into documents of their own, and the current patches no longer fit.
 Raise it in a separate PR, together with the patches.
