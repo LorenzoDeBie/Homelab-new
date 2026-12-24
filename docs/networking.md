@@ -611,8 +611,15 @@ The service will be accessible at `my-service.tailnet-name.ts.net`.
 
 ### Subnet Router Configuration
 
-The Tailscale Operator deploys a Connector that acts as a subnet router, advertising 
-the homelab network (`192.168.30.0/24`) to your Tailnet.
+The Tailscale Operator deploys a Connector that acts as a subnet router, advertising
+the homelab networks to your Tailnet. It's also an exit node. The settings are in
+`kubernetes/core/tailscale-operator/templates/connector.yaml`.
+
+It runs as two replicas on different nodes. When one goes offline, Tailscale switches the subnet
+routes to the other, which takes about 15 seconds. Tailscale doesn't document the same for an exit node
+picked by hand: if yours goes offline, pick the other one in the client.
+
+Remote access doesn't work while the whole cluster is down.
 
 **What this enables:**
 - Access all internal services from any Tailscale-connected device
@@ -643,11 +650,15 @@ Before the subnet router works, you need to configure ACL tags and auto-approver
   },
   "autoApprovers": {
     "routes": {
-      "192.168.30.0/24": ["tag:k8s-subnet"]
-    }
+      "192.168.30.0/24": ["tag:k8s-subnet"],
+      "192.168.40.0/24": ["tag:k8s-subnet"]
+    },
+    "exitNode": ["tag:k8s-subnet"]
   }
 }
 ```
+
+   Without the auto-approvers, approve the routes and the exit node by hand for each replica.
 
 2. (Optional) Configure Tailscale DNS for seamless resolution:
    - Navigate to **DNS** in the admin console
@@ -660,12 +671,12 @@ Before the subnet router works, you need to configure ACL tags and auto-approver
 # Check Connector status
 kubectl get connector homelab-subnet-router
 
-# Check subnet router pod
-kubectl get pods -n tailscale -l tailscale.com/parent-resource=homelab-subnet-router
+# Check the subnet router pods: two, on different nodes
+kubectl get pods -n tailscale -o wide -l tailscale.com/parent-resource=homelab-subnet-router
 
 # In Tailscale admin console, verify:
-# - Device "homelab-subnet-0" appears in Machines tab
-# - Route "192.168.30.0/24" is approved
+# - Both "homelab-subnet" devices appear in the Machines tab
+# - The subnet routes and the exit node are approved on both
 ```
 
 ### Access via Tailscale
