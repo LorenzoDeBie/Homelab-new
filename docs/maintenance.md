@@ -135,7 +135,7 @@ git push
 
 ### Manual etcd Backup
 
-Node address: see `talos/nodes.conf`.
+Node address: see `terraform/talos/cluster.tf`.
 
 ```bash
 # Create etcd snapshot
@@ -153,7 +153,7 @@ the Talos API and stores it on the NAS. Schedule, retention and image tags are i
 
 - **Access:** a `talos.dev` ServiceAccount with the `os:etcd:backup` role only (not `os:admin`).
   The matching `kubernetesTalosAPIAccess` settings are in `talos/patches/controlplane.yaml`; changing them
-  needs a machine-config apply.
+  needs a `terraform apply` in `terraform/talos/`.
 - **Steps:** `talosctl etcd snapshot`, then `etcdutl snapshot status` to check the file, then
   copy to the NAS and prune. A failing step or a file under the minimum size fails the Job.
 - **Location:** the `etcd-snapshots` PVC on `nfs-config`, so the files sit in
@@ -225,9 +225,8 @@ kubectl get pods -A
 
 2. **Apply Configuration**:
    ```bash
-   talosctl apply-config --insecure \
-     --nodes <control-plane-ip> \
-     --file talos/clusterconfig/homelab-<control-plane-node>.yaml  # from talos/render.sh
+   # In terraform/talos, see "Add or reinstall a node" in talos/UPGRADE.md
+   terraform apply -replace=talos_machine.<name> -target=talos_machine.<name>
    ```
 
 3. **Restore etcd** (if backup available):
@@ -253,11 +252,10 @@ kubectl get pods -A
 **Resolution**: Full rebuild from Git + backups
 
 1. **Provision new infrastructure** (Terraform)
-2. **Install Talos** (configs from `talos/render.sh`)
-3. **Bootstrap Kubernetes**
-4. **Install ArgoCD and apply apps**
-5. **Restore NFS data from TrueNAS backups**
-6. **Recreate SOPS secret from backed-up age.key**
+2. **Install Talos and bootstrap Kubernetes** (`terraform/talos/`)
+3. **Install ArgoCD and apply apps**
+4. **Restore NFS data from TrueNAS backups**
+5. **Recreate SOPS secret from backed-up age.key**
 
 ### Scenario 5: Lost age.key
 

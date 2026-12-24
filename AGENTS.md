@@ -48,8 +48,8 @@ docs.
 
 | What | Source |
 |------|--------|
-| Nodes, IPs, Talos/K8s versions, extensions | `talos/nodes.conf`, `talos/cluster.env`, `talos/schematics/` |
-| Talos machine config | `talos/patches/`, rendered by `talos/render.sh` |
+| Nodes, IPs, Talos/K8s versions, extensions | `terraform/talos/cluster.tf`, `talos/schematics/` |
+| Talos machine config | `talos/patches/`, combined in `terraform/talos/config.tf` |
 | VMs and Proxmox hosts | `terraform/proxmox/` (real values sit in a git-ignored `*.tfvars`) |
 | What ArgoCD deploys | `kubernetes/{core,apps,observability}/**/*application.yaml` |
 | Public hostnames (tunnel) | `kubernetes/core/cloudflared/application.yaml` |
@@ -79,8 +79,8 @@ wins. Fix the docs if you're touching that area anyway.
 ## Known traps
 
 - **Talos upgrades must use the factory image for each node's schematic.** wk01 needs `i915`
-  for Plex transcoding. Use `talos/render.sh upgrade-commands` and follow `talos/UPGRADE.md`;
-  never use the plain `ghcr.io/siderolabs/installer` image.
+  for Plex transcoding. `terraform/talos/` builds that image name; follow
+  `talos/UPGRADE.md` and never use the plain `ghcr.io/siderolabs/installer` image.
 - **Plex is pinned to `talos-wk01`** (iGPU passthrough), and its config is on `local-path` on
   that node, with a nightly copy to NFS. Don't move it or change its storage casually.
 - **Cilium and Gateway API CRD versions are coupled.** Bump the CRDs in `core/gateway-api`
@@ -97,11 +97,8 @@ Run whatever applies; none of these needs cluster access:
 # Helm umbrella chart
 cd kubernetes/<category>/<app> && helm dependency build && helm template . -f values.yaml >/dev/null
 
-# Talos config (uses throwaway secrets, needs no age key)
-talos/render.sh check
-
-# Terraform
-cd terraform/proxmox && terraform init -backend=false && terraform validate
+# Terraform, for each of terraform/proxmox and terraform/talos
+cd terraform/<root> && terraform fmt -check && terraform init -backend=false && terraform validate
 ```
 
 Work on a branch, keep each PR to one concern, and say in the PR how you validated it.

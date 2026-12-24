@@ -38,7 +38,7 @@ cluster:
     cni:
       name: none
 ---
-# The first network device, whatever its name. The address is set per node.
+# The first network device, whatever its name. Terraform sets the address per node.
 apiVersion: v1alpha1
 kind: LinkAliasConfig
 name: ethSel0

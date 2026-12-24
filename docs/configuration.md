@@ -18,7 +18,7 @@ This document provides a comprehensive reference for all configurable values in 
 | File | Purpose | Encryption |
 |------|---------|------------|
 | `terraform/proxmox/terraform.tfvars` | Proxmox and VM settings | No (gitignored) |
-| `talos/cluster.env`, `talos/nodes.conf` | Talos versions, nodes and addresses | No |
+| `terraform/talos/cluster.tf` | Talos and Kubernetes versions, nodes and addresses | No |
 | `talos/patches/` | Talos machine config patches | No |
 | `talos/talsecret.sops.yaml` | Talos cluster secrets | Yes |
 | `.sops.yaml` | SOPS encryption rules | No |
@@ -45,7 +45,7 @@ This document provides a comprehensive reference for all configurable values in 
 | 192.168.30.10 | proxmox | Proxmox host | Proxmox |
 | 192.168.30.45 | pihole | Pi-hole DNS | Proxmox LXC |
 
-Talos node addresses are in `talos/nodes.conf`.
+Talos node addresses are in `terraform/talos/cluster.tf`.
 
 ### Kubernetes LoadBalancer Pool
 
@@ -61,9 +61,8 @@ Configured in `kubernetes/core/cilium/l2-announcement.yaml`:
 
 ### Modifying IP Allocations
 
-**To change a Talos node's IP**: edit its line in `talos/nodes.conf` and its patch in
-`talos/patches/nodes/`, then follow "Change the config" in [talos/UPGRADE.md](../talos/UPGRADE.md).
-For the control plane, also change the addresses in `talos/cluster.env`.
+**To change a Talos node's IP**: edit it in `terraform/talos/cluster.tf`, then follow "Change the
+config" in [talos/UPGRADE.md](../talos/UPGRADE.md).
 
 **To change the LoadBalancer pool**:
 ```yaml
@@ -179,14 +178,13 @@ talos_iso_storage = "local"
 
 ## Talos Configuration
 
-The machine configs are generated with `talosctl` from the files in `talos/`:
+Terraform (`terraform/talos/`) builds the machine configs and applies them. The settings are in:
 
 | File | Purpose |
 |------|---------|
-| `cluster.env` | Cluster name, endpoint, Talos and Kubernetes versions |
-| `nodes.conf` | Nodes, with their role, address and schematic |
-| `schematics/` | System extensions per kind of node |
-| `patches/` | Settings for all nodes, the control plane and single nodes |
+| `terraform/talos/cluster.tf` | Versions, and the nodes with their role, address and schematic |
+| `talos/schematics/` | System extensions per kind of node |
+| `talos/patches/` | Settings for all nodes, the control plane and single nodes |
 
 [talos/UPGRADE.md](../talos/UPGRADE.md) explains how to change the config and apply it.
 
@@ -305,7 +303,7 @@ When setting up a new installation, update these files:
 
 - [ ] `.sops.yaml` - Add your age public key
 - [ ] `terraform/proxmox/terraform.tfvars` - Proxmox settings
-- [ ] `talos/cluster.env`, `talos/nodes.conf`, `talos/patches/nodes/` - Verify IP addresses
+- [ ] `terraform/talos/cluster.tf` - Verify IP addresses
 - [ ] `kubernetes/core/nfs-csi/storageclass.yaml` - TrueNAS IP and pool
 - [ ] `kubernetes/core/cert-manager/clusterissuer.yaml` - Your email
 - [ ] `kubernetes/core/argocd-apps.yaml` - Your Git repository URL

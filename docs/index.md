@@ -121,12 +121,12 @@ This documentation covers the complete setup and operation of a single-node Kube
 
 ```
 homelab-new/
-├── terraform/proxmox/          # Terraform for Proxmox VM provisioning
+├── terraform/
+│   ├── proxmox/                # VMs on Proxmox
+│   └── talos/                  # Talos config, Talos and Kubernetes versions
 ├── talos/                      # Talos configuration
-│   ├── cluster.env             # Versions and cluster settings
-│   ├── nodes.conf              # Nodes, addresses, schematics
 │   ├── patches/                # Machine config patches
-│   ├── render.sh               # Renders the machine configs
+│   ├── schematics/             # System extensions per kind of node
 │   └── UPGRADE.md              # Config changes and upgrades
 ├── kubernetes/
 │   ├── bootstrap/

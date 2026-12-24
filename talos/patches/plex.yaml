@@ -1,21 +1,8 @@
+# Applied to the node that runs Plex.
 machine:
   kubelet:
     extraArgs:
       node-labels: intel.feature.node.kubernetes.io/gpu=true
----
-apiVersion: v1alpha1
-kind: HostnameConfig
-hostname: talos-wk01
-auto: "off"
----
-apiVersion: v1alpha1
-kind: LinkConfig
-name: ethSel0
-mtu: 1500
-addresses:
-  - address: 192.168.40.52/24
-routes:
-  - gateway: 192.168.40.1
 ---
 # Dedicated SSD-backed disk (/dev/sdb, 107GB on data-zfs) for local-path-provisioner.
 # Backs latency-sensitive SQLite workloads (Plex) that stall on NFS.

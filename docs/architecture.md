@@ -310,12 +310,11 @@ homelab/
 │   │   └── media/
 │   └── observability/
 ├── talos/
-│   ├── cluster.env         # Versions and cluster settings
-│   ├── nodes.conf          # Nodes, addresses, schematics
 │   ├── patches/            # Machine config patches
-│   └── render.sh           # Renders the machine configs
+│   └── schematics/         # System extensions per kind of node
 └── terraform/
-    └── proxmox/
+    ├── proxmox/            # VMs
+    └── talos/              # Talos config, Talos and Kubernetes versions
 ```
 
 ### App-of-Apps Pattern
