@@ -96,7 +96,7 @@ Described by role. Concrete names, IPs and versions live in
 | ID | Requirement | Verify | Status |
 |----|-------------|--------|--------|
 | REC-1 | After power returns, every host, VM and service comes back without human action within the RTO. | Breaker drill: power off at the breaker, restore, time to all-green. | partial |
-| REC-2 | The cluster can be rebuilt from Git, the age key and the latest etcd snapshot by following a written runbook. | Restore drill into a fresh VM, at least yearly. | planned |
+| REC-2 | The cluster can be rebuilt from Git, the age key and the latest etcd snapshot by following a written runbook. | Restore drill into a fresh VM, at least yearly. | partial |
 | REC-4 | Losing the Plex host or its iGPU does not take down the rest of the cluster. | Shut down the Plex worker VM; other apps stay up. | partial |
 
 ### Backup (BAK)
