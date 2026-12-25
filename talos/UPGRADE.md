@@ -264,8 +264,8 @@ version stays the same.
 
 `talos_version` in `prod.tfvars` is the version of the machine config that Terraform writes, not the
 version the nodes run. Newer Talos versions still accept older configs, so it stays put during an
-upgrade. From v1.14 on, the config moves many settings into documents of their own, and the current patches no longer fit.
-Raise it in a separate PR, together with the patches.
+upgrade. From v1.14 on, the config moves many settings into documents of their own, and the current
+patches no longer fit. Raise it in a separate PR, together with the patches.
 
 ## Kubelet serving certificates
 
