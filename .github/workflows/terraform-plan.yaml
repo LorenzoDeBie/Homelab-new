@@ -1,10 +1,8 @@
 # Shows what a PR would change on the Talos nodes, as a comment on the PR.
 #
-# The state holds the cluster's keys, so the "plan" environment holds the key to read
-# it, and each run waits for an approval. Read the changes in the PR before you approve,
-# this file included: everything in the run can read the secrets.
-#
-# The plan doesn't contact the nodes, so this needs no access to the homelab.
+# Everything in this run can read the state, which holds the cluster's keys, and can
+# reach the nodes. So each run waits for an approval. Read the changes in the PR before
+# you approve, this file included.
 name: Terraform plan
 
 on:
@@ -32,6 +30,7 @@ jobs:
     environment: plan
     permissions:
       contents: read
+      id-token: write # to log in to Tailscale
       pull-requests: write
     defaults:
       run:
@@ -47,6 +46,16 @@ jobs:
           terraform_version: 1.14.7
           terraform_wrapper: false
 
+      # The tag may only reach the Talos and Kubernetes APIs. The nodes are behind the
+      # subnet router, so accept its routes.
+      - uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          oauth-client-id: ${{ vars.TS_CLIENT_ID }}
+          audience: ${{ vars.TS_AUDIENCE }}
+          tags: tag:github-actions
+          args: --accept-routes --accept-dns=false
+          use-cache: false
+
       # Don't save the plan with -out or upload it: a plan file holds the cluster's keys.
       - name: Plan
         env:
@@ -56,7 +65,12 @@ jobs:
         run: |
           terraform init -input=false -lockfile=readonly -backend-config=prod.backend
           # The key is read-only, so it can't write a lock
-          terraform plan -input=false -no-color -lock=false -var-file=prod.tfvars | tee "$RUNNER_TEMP/plan.txt"
+          terraform plan -input=false -no-color -lock=false -var-file=prod.tfvars 2>&1 | tee "$RUNNER_TEMP/plan.txt"
+          # The provider only warns when it can't read a node, and then uses old values
+          if grep -q 'could not refresh talos_machine' "$RUNNER_TEMP/plan.txt"; then
+            echo "::error::A node could not be read, so this plan can't be trusted."
+            exit 1
+          fi
 
       - name: Comment on the PR
         env:

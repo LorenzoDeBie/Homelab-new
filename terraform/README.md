@@ -69,17 +69,23 @@ Without a copy, rebuild the state:
 - `talos/`: follow "First run" in [talos/UPGRADE.md](../talos/UPGRADE.md).
 - `proxmox/`: import each VM with `terraform import`, until the plan shows no changes.
 
-## Pull requests
+## GitHub Actions
 
-- **Terraform check** runs `fmt` and `validate` on every PR, without secrets.
-- **Terraform plan** runs when a PR changes the Talos config, and posts the plan as a comment. It waits
-  until you approve it. **Read the changes before you approve**, also those in `.github/`: everything in
-  that run can read the state, and so the cluster's keys. Each new commit needs a new approval.
+| Workflow | When | Needs an approval |
+|----------|------|-------------------|
+| **Terraform check** | Every PR: `fmt` and `validate` | No, it has no secrets |
+| **Terraform plan** | A PR that changes the Talos config: posts the plan as a comment | Yes, for each new commit |
+| **Terraform apply** | Started by hand from the Actions tab, on `main` only | Yes |
 
-The secrets for the plan are in the GitHub environment `plan`, which only PRs can use after an approval.
-Never store them as repository secrets: those don't need one. The key for the state is read-only.
+**Read the changes before you approve**, also those in `.github/`. Everything in an approved run can read
+the state, and so the cluster's keys, and can reach the nodes.
 
-There is no plan for `proxmox/` yet, because it has to reach Proxmox. Applying is done by hand.
+- **Secrets** are in the GitHub environments `plan` (only for PRs, with a read-only key for the state) and
+  `prod` (only for `main`). Never store them as repository secrets: those don't need an approval.
+- **Network:** a run joins the tailnet as `tag:github-actions`. The tailnet policy lets that tag reach the
+  Talos and Kubernetes APIs only. Tailscale trusts GitHub's own identity for the two environments, so no
+  Tailscale key is stored.
+- **`proxmox/`** isn't in here yet: plan and apply it by hand.
 
 ## Check without the state
 

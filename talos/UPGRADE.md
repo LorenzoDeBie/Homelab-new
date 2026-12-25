@@ -113,10 +113,21 @@ terraform plan -var-file=prod.tfvars
 
 The plan must not create, change or replace `talos_machine_secrets`.
 
+## Apply with GitHub Actions
+
+The workflow **Terraform apply** does an apply on `main`: Actions tab, **Terraform apply**, **Run workflow**,
+choose a node or `everything`, and approve it. It checks that the cluster is healthy before and after. It
+reaches the nodes through the subnet router in the cluster, so keep the option to do it by hand, with the
+commands below.
+
+If it refuses to start because the cluster isn't healthy, fix that first. A node that stayed cordoned after
+a failed drain counts as unhealthy too.
+
 ## Change the config
 
 1. Edit the patches or `prod.tfvars` on a branch, run the checks from `AGENTS.md` and open a PR.
-2. After the merge, run `terraform plan`, then `terraform apply`. It changes the nodes one by one.
+2. Approve the plan on the PR, and check its comment.
+3. After the merge, run the workflow **Terraform apply** for `everything`. It changes the nodes one by one.
 
 Don't combine a config change with a new Kubernetes version. The new version would then reach the
 nodes through their config, without the checks that a Kubernetes upgrade does.
@@ -148,7 +159,7 @@ For each step:
    talosctl --nodes $CP etcd snapshot ~/etcd-before-upgrade.db
    ```
 
-3. Upgrade the first node, and check it:
+3. Upgrade the first node with the workflow **Terraform apply** for `wk03`, or by hand:
 
    ```bash
    terraform apply -var-file=prod.tfvars -target=talos_machine.wk03
@@ -156,7 +167,7 @@ For each step:
    kubectl get nodes -o wide
    ```
 
-4. Upgrade the rest with `terraform apply`. For each node it installs the new image, drains the
+4. Upgrade the rest with the same workflow for `everything`, or with `terraform apply`. For each node it installs the new image, drains the
    node, reboots it, waits until it's ready and uncordons it. Then it starts on the next one. A
    failure stops the rest.
 
