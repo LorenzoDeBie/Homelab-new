@@ -28,7 +28,7 @@ TrueNAS
 
 ```bash
 # macOS
-brew install terraform talosctl talhelper kubectl helm argocd sops age
+brew install terraform talosctl kubectl helm argocd sops age
 
 # Verify installations
 terraform version
@@ -127,30 +127,16 @@ terraform apply
 #### 1.6 Apply Talos Configuration
 
 ```bash
-cd talos
+export SOPS_AGE_KEY_FILE=$PWD/age.key
+cd terraform/talos
 
-# Generate Talos configs using talhelper
-talhelper genconfig
+# Installs Talos on the nodes and bootstraps the cluster. The VMs must be booted from the ISO
+# and reachable on their addresses in prod.tfvars.
+terraform init
+terraform apply -var-file=prod.tfvars
 
-# Apply config to the node (VM must be running and booted from ISO)
-talosctl apply-config --insecure \
-  --nodes 192.168.30.50 \
-  --file clusterconfig/homelab-talos-cp01.yaml
-
-# Wait for node to reboot and become ready
-talosctl --talosconfig clusterconfig/talosconfig \
-  --nodes 192.168.30.50 \
-  health
-
-# Bootstrap the cluster
-talosctl --talosconfig clusterconfig/talosconfig \
-  --nodes 192.168.30.50 \
-  bootstrap
-
-# Get kubeconfig
-talosctl --talosconfig clusterconfig/talosconfig \
-  --nodes 192.168.30.50 \
-  kubeconfig ~/.kube/config
+# Get kubeconfig (for the talosctl setup, see talos/UPGRADE.md)
+talosctl --nodes <control-plane-ip> kubeconfig ~/.kube/config
 ```
 
 ### Phase 2: Core Platform Bootstrap
@@ -381,25 +367,13 @@ kubernetes/core/authentik/secrets.sops.yaml
 
 ## Maintenance
 
-### Update Talos
+### Update Talos and Kubernetes
 
-```bash
-# Download new Talos version
-# Update talos/talconfig.yaml with new version
-
-# Generate new configs
-cd talos
-talhelper genconfig
-
-# Apply upgrade
-talosctl --talosconfig clusterconfig/talosconfig \
-  --nodes 192.168.30.50 \
-  upgrade --image ghcr.io/siderolabs/installer:v1.9.x
-```
+Follow [talos/UPGRADE.md](talos/UPGRADE.md).
 
 ### Backup
 
-- **Talos configs**: `talos/clusterconfig/` (encrypted, keep secure)
+- **Talos configs**: in Git (`talos/`, `terraform/talos/`). `talos/clusterconfig/` holds a local `talosconfig` with full cluster access, so never commit it
 - **SOPS age key**: `age.key` (CRITICAL - keep multiple backups)
 - **Application data**: NFS shares on TrueNAS (configure TrueNAS snapshots)
 
@@ -448,15 +422,15 @@ kubectl get nodes -o wide
 
 If INTERNAL-IP is `<none>`, the issue is that the cluster endpoint IP matches the node IP, and Talos excludes it. The fix requires:
 
-1. A secondary IP on the node for the kubelet (configured in `talos/talconfig.yaml`)
+1. A secondary IP on the node for the kubelet (configured in `terraform/talos/config.tf`)
 2. `nodeIP.validSubnets` set to the secondary IP
 
 After applying config changes:
 
 ```bash
 # Apply and reboot
-talosctl apply-config -f talos/clusterconfig/homelab-talos-cp01.yaml
-talosctl reboot
+cd terraform/talos && terraform apply -var-file=prod.tfvars
+talosctl --nodes <node-ip> reboot
 
 # Approve kubelet serving CSRs after reboot
 kubectl get csr

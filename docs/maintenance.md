@@ -53,112 +53,11 @@ This document covers ongoing maintenance procedures including upgrades, backups,
 
 ## Talos Upgrades
 
-### Before Upgrading
-
-1. **Check Release Notes**: Review [Talos releases](https://github.com/siderolabs/talos/releases)
-2. **Backup Configuration**: Ensure `talos/clusterconfig/` is committed and backed up
-3. **Check Compatibility**: Verify Kubernetes version compatibility
-4. **Create VM Snapshot**: In Proxmox, snapshot the Talos VM
-
-### Upgrade Process
-
-1. **Update talconfig.yaml**:
-   ```yaml
-   # talos/talconfig.yaml
-   talosVersion: v1.9.2  # New version
-   ```
-
-2. **Regenerate Configurations**:
-   ```bash
-   cd talos
-   talhelper genconfig
-   ```
-
-3. **Perform Upgrade**:
-   ```bash
-   # Prints a talosctl upgrade command per node (or only the one given with
-   # --node), each with the factory image for that node's schematic (wk01
-   # needs i915). Run them one node at a time. Never use the plain installer image.
-   talhelper gencommand upgrade
-   ```
-
-4. **Monitor Upgrade**:
-   ```bash
-   # Watch node status
-   talosctl --nodes <control-plane-ip> health
-   
-   # Watch pods
-   kubectl get pods -A -w
-   ```
-
-5. **Verify**:
-   ```bash
-   # Check Talos version
-   talosctl --nodes <control-plane-ip> version
-   
-   # Check node status
-   kubectl get nodes
-   ```
-
-### Rollback
-
-If the upgrade fails:
-
-1. **Rollback VM** (if snapshot taken):
-   - Proxmox > VM > Snapshots > Rollback
-
-2. **Or Rollback via Talos**:
-   ```bash
-   talosctl --nodes <control-plane-ip> rollback
-   ```
+See "Upgrade Talos" in [talos/UPGRADE.md](../talos/UPGRADE.md).
 
 ## Kubernetes Upgrades
 
-Kubernetes upgrades are tied to Talos versions. Each Talos version supports specific Kubernetes versions.
-
-### Check Compatibility
-
-See [Talos Support Matrix](https://www.talos.dev/docs/support-matrix/)
-
-### Upgrade Process
-
-1. **Update talconfig.yaml**:
-   ```yaml
-   # talos/talconfig.yaml
-   kubernetesVersion: v1.33.0  # New version
-   ```
-
-2. **Regenerate and Apply**:
-   ```bash
-   cd talos
-   talhelper genconfig
-   
-   talosctl --talosconfig clusterconfig/talosconfig \
-     --nodes <control-plane-ip> \
-     apply-config --file clusterconfig/homelab-talos-cp02.yaml  # control plane; see talos/talconfig.yaml
-   ```
-
-3. **Trigger Upgrade**:
-   ```bash
-   talosctl --nodes <control-plane-ip> upgrade-k8s --to v1.33.0
-   ```
-
-4. **Monitor**:
-   ```bash
-   kubectl get nodes -w
-   kubectl get pods -A | grep -v Running
-   ```
-
-### Verify
-
-```bash
-# Check Kubernetes version
-kubectl version
-
-# Check all components healthy
-kubectl get componentstatuses  # Deprecated but still works
-kubectl get --raw='/healthz'
-```
+See "Upgrade Kubernetes" in [talos/UPGRADE.md](../talos/UPGRADE.md).
 
 ## Application Updates
 
@@ -227,7 +126,7 @@ git push
 | Data | Location | Method | Frequency |
 |------|----------|--------|-----------|
 | SOPS age key | `age.key` | Manual, offline | Once, then secure storage |
-| Talos configs | `talos/clusterconfig/` | Git | On change |
+| Talos config and secrets | `talos/` (secrets encrypted with SOPS) | Git | On change |
 | Git repository | GitHub/GitLab | Git hosting | Continuous |
 | Application configs | TrueNAS `/k8s-config` | ZFS snapshots | Daily |
 | Media | TrueNAS `/media` | ZFS snapshots | Daily/Weekly |
@@ -236,7 +135,7 @@ git push
 
 ### Manual etcd Backup
 
-Node address: see `talos/talconfig.yaml`.
+Node address: see `terraform/talos/prod.tfvars`.
 
 ```bash
 # Create etcd snapshot
@@ -253,8 +152,8 @@ the Talos API and stores it on the NAS. Schedule, retention and image tags are i
 `values.yaml`.
 
 - **Access:** a `talos.dev` ServiceAccount with the `os:etcd:backup` role only (not `os:admin`).
-  The matching `kubernetesTalosAPIAccess` settings are in `talos/talconfig.yaml`; changing them
-  needs a machine-config apply.
+  The matching `kubernetesTalosAPIAccess` settings are in `talos/patches/controlplane.yaml`; changing them
+  needs a `terraform apply` in `terraform/talos/`.
 - **Steps:** `talosctl etcd snapshot`, then `etcdutl snapshot status` to check the file, then
   copy to the NAS and prune. A failing step or a file under the minimum size fails the Job.
 - **Location:** the `etcd-snapshots` PVC on `nfs-config`, so the files sit in
@@ -326,9 +225,8 @@ kubectl get pods -A
 
 2. **Apply Configuration**:
    ```bash
-   talosctl apply-config --insecure \
-     --nodes <control-plane-ip> \
-     --file talos/clusterconfig/homelab-talos-cp02.yaml  # control plane; see talos/talconfig.yaml
+   # In terraform/talos, see "Add or reinstall a node" in talos/UPGRADE.md
+   terraform apply -var-file=prod.tfvars -replace=talos_machine.<name> -target=talos_machine.<name>
    ```
 
 3. **Restore etcd** (if backup available):
@@ -354,11 +252,10 @@ kubectl get pods -A
 **Resolution**: Full rebuild from Git + backups
 
 1. **Provision new infrastructure** (Terraform)
-2. **Install Talos** (from talconfig)
-3. **Bootstrap Kubernetes**
-4. **Install ArgoCD and apply apps**
-5. **Restore NFS data from TrueNAS backups**
-6. **Recreate SOPS secret from backed-up age.key**
+2. **Install Talos and bootstrap Kubernetes** (`terraform/talos/`)
+3. **Install ArgoCD and apply apps**
+4. **Restore NFS data from TrueNAS backups**
+5. **Recreate SOPS secret from backed-up age.key**
 
 ### Scenario 5: Lost age.key
 

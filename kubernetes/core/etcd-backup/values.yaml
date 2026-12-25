@@ -9,7 +9,7 @@ keep: 14
 # Anything smaller than this is treated as a failed snapshot.
 minSizeBytes: 102400
 
-# Control plane address that apid dials for the snapshot (see talos/talconfig.yaml).
+# Control plane address that apid dials for the snapshot (see terraform/talos/prod.tfvars).
 # Required: the talosconfig Talos generates for the ServiceAccount has endpoints
 # but no nodes, and talosctl refuses to run without --nodes.
 talosNode: 192.168.40.51
@@ -20,8 +20,8 @@ talosEndpoint: ""
 # Renovate's helm-values manager only tracks keys whose name ends in "image"
 # and that hold repository/tag, so keep the *Image names. A pinned digest is
 # written into tag as "tag@sha256:...". renovate.json5 stops talosctl and etcd
-# from automerging: bump them by hand together with talosVersion in
-# talos/talconfig.yaml and the etcd minor it ships.
+# from automerging: bump them by hand together with talos_version in
+# terraform/talos/prod.tfvars and the etcd minor it ships.
 images:
   talosctlImage:
     repository: ghcr.io/siderolabs/talosctl

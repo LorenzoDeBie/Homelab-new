@@ -18,7 +18,9 @@ This document provides a comprehensive reference for all configurable values in 
 | File | Purpose | Encryption |
 |------|---------|------------|
 | `terraform/proxmox/terraform.tfvars` | Proxmox and VM settings | No (gitignored) |
-| `talos/talconfig.yaml` | Talos cluster configuration | No |
+| `terraform/talos/prod.tfvars` | Talos and Kubernetes versions, nodes and addresses | No |
+| `talos/patches/` | Talos machine config patches | No |
+| `talos/talsecret.sops.yaml` | Backup of the Talos cluster secrets | Yes |
 | `.sops.yaml` | SOPS encryption rules | No |
 | `kubernetes/bootstrap/argocd/values.yaml` | ArgoCD Helm values | No |
 | `kubernetes/core/*/application.yaml` | ArgoCD Application definitions | No |
@@ -42,10 +44,8 @@ This document provides a comprehensive reference for all configurable values in 
 | 192.168.30.1 | gateway | Network gateway/router | Router |
 | 192.168.30.10 | proxmox | Proxmox host | Proxmox |
 | 192.168.30.45 | pihole | Pi-hole DNS | Proxmox LXC |
-| 192.168.30.50 | talos-cp01 | Kubernetes API endpoint | `talos/clusterconfig/homelab-talos-cp01.yaml` |
-| 192.168.30.51 | talos-cp01 | Kubelet node IP (secondary) | `talos/clusterconfig/homelab-talos-cp01.yaml` |
 
-> **Note**: The Talos node requires two IP addresses. The primary IP (`192.168.30.50`) is used for the Kubernetes API endpoint, while the secondary IP (`192.168.30.51`) is used as the kubelet's node IP. This is required because Talos excludes the cluster endpoint IP from kubelet node IP selection in single-node clusters. See [Talos Node Network Configuration](#talos-node-network-configuration) for details.
+Talos node addresses are in `terraform/talos/prod.tfvars`.
 
 ### Kubernetes LoadBalancer Pool
 
@@ -61,19 +61,8 @@ Configured in `kubernetes/core/cilium/l2-announcement.yaml`:
 
 ### Modifying IP Allocations
 
-**To change the Talos node IP**:
-```yaml
-# talos/talconfig.yaml
-nodes:
-  - hostname: talos-cp01
-    ipAddress: 192.168.30.50  # Change this
-    networkInterfaces:
-      - addresses:
-          - 192.168.30.50/24  # And this
-        routes:
-          - network: 0.0.0.0/0
-            gateway: 192.168.30.1  # And gateway if needed
-```
+**To change a Talos node's IP**: edit it in `terraform/talos/prod.tfvars`, then follow "Change the
+config" in [talos/UPGRADE.md](../talos/UPGRADE.md).
 
 **To change the LoadBalancer pool**:
 ```yaml
@@ -189,94 +178,15 @@ talos_iso_storage = "local"
 
 ## Talos Configuration
 
-### File: `talos/talconfig.yaml`
+Terraform (`terraform/talos/`) builds the machine configs and applies them. The settings are in:
 
-| Setting | Value | Description |
-|---------|-------|-------------|
-| `clusterName` | `homelab` | Kubernetes cluster name |
-| `talosVersion` | `v1.9.1` | Talos Linux version |
-| `kubernetesVersion` | `v1.32.0` | Kubernetes version |
-| `endpoint` | `https://192.168.30.50:6443` | Kubernetes API endpoint |
-| `allowSchedulingOnControlPlanes` | `true` | Allow pods on control plane |
+| File | Purpose |
+|------|---------|
+| `terraform/talos/prod.tfvars` | Versions, and the nodes with their role, address and schematic |
+| `talos/schematics/` | System extensions per kind of node |
+| `talos/patches/` | Settings for all nodes, the control plane and single nodes |
 
-### Node Configuration
-
-```yaml
-nodes:
-  - hostname: talos-cp01
-    ipAddress: 192.168.30.50
-    installDisk: /dev/sda
-    controlPlane: true
-    networkInterfaces:
-      - deviceSelector:
-          busPath: "0*"
-        dhcp: false
-        addresses:
-          - 192.168.30.50/24
-        routes:
-          - network: 0.0.0.0/0
-            gateway: 192.168.30.1
-        mtu: 1500
-```
-
-### Talos Node Network Configuration
-
-The generated Talos configuration (`talos/clusterconfig/homelab-talos-cp01.yaml`) includes additional network settings required for proper kubelet operation in a single-node cluster:
-
-```yaml
-machine:
-  kubelet:
-    nodeIP:
-      validSubnets:
-        - 192.168.30.51/32  # Explicitly select secondary IP for kubelet
-  network:
-    interfaces:
-      - interface: ens18
-        addresses:
-          - 192.168.30.50/24  # Primary IP - used for Kubernetes API endpoint
-          - 192.168.30.51/24  # Secondary IP - used for kubelet node IP
-        routes:
-          - network: 0.0.0.0/0
-            gateway: 192.168.30.1
-```
-
-**Why Two IP Addresses?**
-
-In a single-node Talos cluster, the Kubernetes API endpoint (`192.168.30.50:6443`) typically uses the same IP as the node. Talos automatically excludes this IP from being used as the kubelet's node IP to prevent routing issues.
-
-Without a secondary IP, the kubelet has no valid node IP, which causes:
-- `kubectl port-forward` to fail with "no preferred addresses found"
-- Pod-to-node communication issues
-- Missing `InternalIP` in node status
-
-**Configuration Details:**
-
-| Setting | Value | Purpose |
-|---------|-------|---------|
-| `machine.network.interfaces[].addresses[0]` | `192.168.30.50/24` | Kubernetes API endpoint IP |
-| `machine.network.interfaces[].addresses[1]` | `192.168.30.51/24` | Kubelet node IP |
-| `machine.kubelet.nodeIP.validSubnets` | `192.168.30.51/32` | Forces kubelet to use secondary IP |
-
-**Applying Changes:**
-
-After modifying the Talos node configuration:
-
-```bash
-# Apply the updated configuration
-talosctl --nodes 192.168.30.50 apply-config --file talos/clusterconfig/homelab-talos-cp01.yaml
-
-# Reboot to regenerate kubelet certificates with new IP
-talosctl --nodes 192.168.30.50 reboot
-
-# Wait for node to come back
-talosctl --nodes 192.168.30.50 health --wait-timeout 5m
-
-# Approve pending kubelet serving CSRs
-kubectl get csr | grep Pending | awk '{print $1}' | xargs -I {} kubectl certificate approve {}
-
-# Verify node IP
-kubectl get node talos-cp01 -o jsonpath='{.status.addresses}' | jq .
-```
+[talos/UPGRADE.md](../talos/UPGRADE.md) explains how to change the config and apply it.
 
 ### Important Patches
 
@@ -393,7 +303,7 @@ When setting up a new installation, update these files:
 
 - [ ] `.sops.yaml` - Add your age public key
 - [ ] `terraform/proxmox/terraform.tfvars` - Proxmox settings
-- [ ] `talos/talconfig.yaml` - Verify IP addresses
+- [ ] `terraform/talos/prod.tfvars` - Verify IP addresses
 - [ ] `kubernetes/core/nfs-csi/storageclass.yaml` - TrueNAS IP and pool
 - [ ] `kubernetes/core/cert-manager/clusterissuer.yaml` - Your email
 - [ ] `kubernetes/core/argocd-apps.yaml` - Your Git repository URL
@@ -418,11 +328,7 @@ terraform apply
 
 ### Talos Changes
 
-```bash
-cd talos
-talhelper genconfig
-talosctl --nodes 192.168.30.50 apply-config --file clusterconfig/homelab-talos-cp01.yaml
-```
+See "Change the config" in [talos/UPGRADE.md](../talos/UPGRADE.md).
 
 ### Kubernetes Changes
 

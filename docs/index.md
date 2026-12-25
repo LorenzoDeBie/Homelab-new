@@ -121,9 +121,13 @@ This documentation covers the complete setup and operation of a single-node Kube
 
 ```
 homelab-new/
-├── terraform/proxmox/          # Terraform for Proxmox VM provisioning
-├── talos/                      # Talos configuration (talhelper)
-│   └── talconfig.yaml          # Talos cluster configuration
+├── terraform/
+│   ├── proxmox/                # VMs on Proxmox
+│   └── talos/                  # Talos config, Talos and Kubernetes versions
+├── talos/                      # Talos configuration
+│   ├── patches/                # Machine config patches
+│   ├── schematics/             # System extensions per kind of node
+│   └── UPGRADE.md              # Config changes and upgrades
 ├── kubernetes/
 │   ├── bootstrap/
 │   │   ├── argocd/             # ArgoCD bootstrap configuration

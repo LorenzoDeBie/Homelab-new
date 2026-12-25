@@ -68,11 +68,13 @@
       pinDigests: true,
     },
     {
+      // Talos, Kubernetes and the Terraform provider that manages them. Each is a
+      // separate step, one minor at a time: see talos/UPGRADE.md.
       matchPackageNames: [
         'siderolabs/talos',
         'kubernetes/kubernetes',
       ],
-      groupName: 'talos infrastructure',
+      separateMultipleMinor: true,
       automerge: false,
       labels: [
         'infrastructure',
@@ -80,7 +82,7 @@
       ],
     },
     {
-      // Must follow talosVersion and the etcd minor Talos ships: bump by hand.
+      // Must follow talos_version and the etcd minor Talos ships: bump by hand.
       matchPackageNames: [
         'ghcr.io/siderolabs/talosctl',
         'gcr.io/etcd-development/etcd',
@@ -116,10 +118,10 @@
     {
       customType: 'regex',
       managerFilePatterns: [
-        '/talos/talconfig\\.yaml$/',
+        '/terraform/talos/prod\\.tfvars$/',
       ],
       matchStrings: [
-        'talosVersion:\\s*(?<currentValue>v[\\d\\.]+)',
+        'talos_version\\s*=\\s*"(?<currentValue>v[\\d\\.]+)"',
       ],
       depNameTemplate: 'siderolabs/talos',
       datasourceTemplate: 'github-releases',
@@ -127,10 +129,10 @@
     {
       customType: 'regex',
       managerFilePatterns: [
-        '/talos/talconfig\\.yaml$/',
+        '/terraform/talos/prod\\.tfvars$/',
       ],
       matchStrings: [
-        'kubernetesVersion:\\s*(?<currentValue>v[\\d\\.]+)',
+        'kubernetes_version\\s*=\\s*"(?<currentValue>v[\\d\\.]+)"',
       ],
       depNameTemplate: 'kubernetes/kubernetes',
       datasourceTemplate: 'github-releases',

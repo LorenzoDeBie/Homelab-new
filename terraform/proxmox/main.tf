@@ -18,7 +18,7 @@ resource "proxmox_vm_qemu" "talos_control_planes" {
   boot = "order=scsi0;ide2"
 
   # QEMU Guest Agent - provided by the siderolabs/qemu-guest-agent extension
-  # in talos/talconfig.yaml
+  # in talos/schematics/
   agent = 1
 
   # These VMs are IPv4-only on VLAN 40. Without this the provider stalls on
@@ -116,7 +116,7 @@ resource "proxmox_vm_qemu" "talos_workers" {
   boot = "order=scsi0;ide2"
 
   # QEMU Guest Agent - provided by the siderolabs/qemu-guest-agent extension
-  # in talos/talconfig.yaml
+  # in talos/schematics/
   agent = 1
 
   # These VMs are IPv4-only on VLAN 40. Without this the provider stalls on

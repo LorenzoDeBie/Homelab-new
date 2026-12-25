@@ -112,79 +112,47 @@ The VM will boot from the Talos ISO. You should see it in the Proxmox console sh
 
 ### 1.6 Configure Talos
 
-Review and update the Talos configuration:
+Review these files and update them for your network:
+
+- `terraform/talos/prod.tfvars`: node names, roles, addresses, gateway and versions
+- `talos/patches/all.yaml`: DNS and time servers
+
+For a new cluster, also replace the cluster secrets, from the repo root. Write the plain-text file
+outside the repo:
 
 ```bash
-cd ../../talos
-
-# Review talconfig.yaml and update:
-# - IP addresses if different
-# - Domain names
-# - Any other customizations
-vim talconfig.yaml
+talosctl gen secrets --output-file /tmp/talsecret.yaml
+sops --encrypt --filename-override talos/talsecret.sops.yaml /tmp/talsecret.yaml > talos/talsecret.sops.yaml
+rm /tmp/talsecret.yaml
 ```
 
-Key settings to verify in `talconfig.yaml`:
+To rebuild the existing cluster, keep `talsecret.sops.yaml` as it is.
 
-```yaml
-clusterName: homelab
-talosVersion: v1.9.1
-kubernetesVersion: v1.32.0
-endpoint: https://192.168.30.50:6443
+Then put the secrets into the Terraform state, as described in "Restore the secrets" in
+[talos/UPGRADE.md](../talos/UPGRADE.md).
 
-nodes:
-  - hostname: talos-cp01
-    ipAddress: 192.168.30.50
-    networkInterfaces:
-      - addresses:
-          - 192.168.30.50/24  # Primary: Kubernetes API endpoint
-          - 192.168.30.51/24  # Secondary: Kubelet node IP
-    # ... additional network configuration
-```
+### 1.7 Install Talos and Bootstrap the Cluster
 
-> **Important**: The node requires two IP addresses. The primary IP is used for the Kubernetes API endpoint, while the secondary IP is used as the kubelet's node IP. This is necessary because Talos excludes the cluster endpoint IP from kubelet node IP selection, which would otherwise break `kubectl port-forward`. See [Networking - Talos Node IP Configuration](networking.md#talos-node-ip-configuration) for details.
-
-### 1.7 Generate Talos Configs
+Each VM must show the Talos maintenance screen and be reachable on the address it has in
+`prod.tfvars`, for example through a DHCP reservation.
 
 ```bash
-# Generate configuration files
-talhelper genconfig
-
-# This creates:
-# - clusterconfig/homelab-talos-cp01.yaml  (node config)
-# - clusterconfig/talosconfig               (client config)
+cd terraform/talos
+terraform apply -var-file=prod.tfvars
 ```
 
-### 1.8 Apply Talos Configuration
+This installs Talos on the nodes one by one, and then bootstraps etcd.
+
+### 1.8 Set Up talosctl
+
+Make a client config as described in "Set up your shell" in [talos/UPGRADE.md](../talos/UPGRADE.md),
+then check the cluster:
 
 ```bash
-# Apply config to the node (must be running and showing maintenance screen)
-talosctl apply-config --insecure \
-  --nodes 192.168.30.50 \
-  --file clusterconfig/homelab-talos-cp01.yaml
-
-# The node will reboot and install Talos to disk
+talosctl --nodes <control-plane-ip> etcd status
 ```
 
-Wait for the node to reboot (1-2 minutes).
-
-### 1.9 Bootstrap the Cluster
-
-```bash
-# Set up talosctl to use the generated config
-export TALOSCONFIG=$(pwd)/clusterconfig/talosconfig
-
-# Check node health
-talosctl --nodes 192.168.30.50 health
-
-# Bootstrap etcd (only needed once, on first control plane node)
-talosctl --nodes 192.168.30.50 bootstrap
-
-# Wait for bootstrap to complete
-talosctl --nodes 192.168.30.50 health --wait-timeout 10m
-```
-
-### 1.10 Get Kubeconfig
+### 1.9 Get Kubeconfig
 
 ```bash
 # Get kubeconfig and merge into default location
@@ -601,7 +569,7 @@ See [Applications Documentation](applications.md) for:
 Securely back up these files:
 
 1. **age.key**: SOPS private key - required to decrypt any secrets
-2. **talos/clusterconfig/**: Talos configuration and secrets
+2. **talos/talsecret.sops.yaml**: Backup of the Talos cluster secrets - in Git, encrypted with the age key
 3. **terraform.tfvars**: Infrastructure configuration (if contains sensitive data)
 
 ### Cleanup

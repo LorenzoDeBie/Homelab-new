@@ -5,10 +5,14 @@ age.key
 # Terraform
 **/.terraform/
 **/.terraform.lock.hcl
+# This one is tracked: it pins the checksums of the providers that get the cluster secrets
+!/terraform/talos/.terraform.lock.hcl
 *.tfstate
 *.tfstate.*
 *.tfvars
 !*.tfvars.example
+# This one is tracked: it describes the cluster and holds no secrets
+!/terraform/talos/prod.tfvars
 
 # Talos generated configs (contain secrets)
 talos/clusterconfig/

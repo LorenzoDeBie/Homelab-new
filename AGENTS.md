@@ -26,10 +26,12 @@ target state, with requirement IDs and current status, is in `docs/spec.md`.
    Terraform `apply`, and any write to Cloudflare or GitHub. Reading is fine. Changes go
    through Git and ArgoCD.
 2. **Never print secret values.** Don't run `sops -d` to stdout, `kubectl get secret -o yaml`, or
-   `cat` on Talos configs. If you need to check a secret, check which keys it has, not their
+   `cat` on Talos configs, and don't dump the state or a saved plan of `terraform/talos/`: both hold
+   the cluster's keys. If you need to check a secret, check which keys it has, not their
    values.
 3. **Never modify or commit** `age.key`, `*.age`, `talos/clusterconfig/`, `/talos/talsecret.yaml`,
-   `*.tfstate`, `*.tfvars`, etcd snapshots (`*.snapshot`, `snapshot.db`, `etcd-*.db`), decrypted
+   `*.tfstate`, `*.tfvars` (except `terraform/talos/prod.tfvars`, which describes the cluster and
+   must never hold a secret), etcd snapshots (`*.snapshot`, `snapshot.db`, `etcd-*.db`), decrypted
    SOPS output (`*.dec`, `*.decrypted`, `*.plain`, `*.unencrypted`, alone or before another
    extension; `secret.yaml`, `secrets.yaml`) or generated `kubeconfig`/`*.kubeconfig`/`talosconfig`
    and `/controlplane.yaml`, `/worker.yaml`, `/talos/controlplane.yaml`, `/talos/worker.yaml`.
@@ -48,7 +50,8 @@ docs.
 
 | What | Source |
 |------|--------|
-| Nodes, IPs, Talos/K8s versions, extensions | `talos/talconfig.yaml` |
+| Nodes, IPs, Talos/K8s versions, extensions | `terraform/talos/prod.tfvars`, `talos/schematics/` |
+| Talos machine config | `talos/patches/`, combined in `terraform/talos/config.tf` |
 | VMs and Proxmox hosts | `terraform/proxmox/` (real values sit in a git-ignored `*.tfvars`) |
 | What ArgoCD deploys | `kubernetes/{core,apps,observability}/**/*application.yaml` |
 | Public hostnames (tunnel) | `kubernetes/core/cloudflared/application.yaml` |
@@ -78,8 +81,8 @@ wins. Fix the docs if you're touching that area anyway.
 ## Known traps
 
 - **Talos upgrades must use the factory image for each node's schematic.** wk01 needs `i915`
-  for Plex transcoding. Use `talhelper gencommand upgrade`, never the plain
-  `ghcr.io/siderolabs/installer` image. `talos/UPGRADE.md` is wrong about this.
+  for Plex transcoding. `terraform/talos/` builds that image name; follow
+  `talos/UPGRADE.md` and never use the plain `ghcr.io/siderolabs/installer` image.
 - **Plex is pinned to `talos-wk01`** (iGPU passthrough), and its config is on `local-path` on
   that node, with a nightly copy to NFS. Don't move it or change its storage casually.
 - **Cilium and Gateway API CRD versions are coupled.** Bump the CRDs in `core/gateway-api`
@@ -96,11 +99,8 @@ Run whatever applies; none of these needs cluster access:
 # Helm umbrella chart
 cd kubernetes/<category>/<app> && helm dependency build && helm template . -f values.yaml >/dev/null
 
-# Talos config (writes to the git-ignored talos/clusterconfig/)
-cd talos && talhelper genconfig
-
-# Terraform
-cd terraform/proxmox && terraform init -backend=false && terraform validate
+# Terraform, for each of terraform/proxmox and terraform/talos
+cd terraform/<root> && terraform fmt -check && terraform init -backend=false && terraform validate
 ```
 
 Work on a branch, keep each PR to one concern, and say in the PR how you validated it.
