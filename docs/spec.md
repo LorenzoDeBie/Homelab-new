@@ -40,6 +40,9 @@ NAS as far as the cluster depends on it, Tailscale and the Cloudflare tunnel.
 - **No offsite backup of media.** Media can be re-acquired; the app configs that make that
   possible are backed up.
 - **No multi-control-plane cluster** unless spare hardware appears.
+- **No remote admin access while the cluster is down.** The Tailscale subnet router runs in the
+  cluster, because that's the easiest to maintain. A full outage that doesn't recover by itself has
+  to be fixed on site.
 
 ### Recovery targets
 
@@ -94,7 +97,6 @@ Described by role. Concrete names, IPs and versions live in `talos/talconfig.yam
 |----|-------------|--------|--------|
 | REC-1 | After power returns, every host, VM and service comes back without human action within the RTO. | Breaker drill: power off at the breaker, restore, time to all-green. | partial |
 | REC-2 | The cluster can be rebuilt from Git, the age key and the latest etcd snapshot by following a written runbook. | Restore drill into a fresh VM, at least yearly. | planned |
-| REC-3 | Remote admin access (tailnet route to the home networks, Proxmox UI, NAS out-of-band management) works while the cluster is down. | Stop the cluster VMs, reach Proxmox and IPMI over Tailscale. | planned |
 | REC-4 | Losing the Plex host or its iGPU does not take down the rest of the cluster. | Shut down the Plex worker VM; other apps stay up. | partial |
 
 ### Backup (BAK)
@@ -139,8 +141,9 @@ Described by role. Concrete names, IPs and versions live in `talos/talconfig.yam
 | SEC-7 | Guest devices on the tailnet can use the exit node only, not the home networks. | ACL test from a guest device. | planned |
 | SEC-8 | Inter-VLAN traffic is limited to what services need. The apps VLAN reaches the NAS only for NFS and DNS, and the management interfaces (Proxmox, NAS UI, IPMI) are reachable only from admin devices and the tailnet. | From a cluster pod: NFS and DNS work, Proxmox UI and IPMI are blocked. From the tailnet: management interfaces work. | deferred |
 
-When SEC-8 is picked up: move the subnet router out of the cluster first (REC-3), so a rule
-mistake can't lock out remote access, and allow DNS to both resolvers.
+When SEC-8 is picked up: the subnet router runs in the cluster, so the gateway can't tell its traffic
+from that of other pods. Limit the other pods with network policies in the cluster. Make the change
+on site, because a rule mistake can lock out remote access. Allow DNS to both resolvers.
 
 ### Performance (PERF)
 
