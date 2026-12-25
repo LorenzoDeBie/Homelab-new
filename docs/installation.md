@@ -99,7 +99,7 @@ EOF
 cd terraform/proxmox
 
 # Initialize Terraform
-terraform init
+terraform init -backend-config=prod.backend   # see terraform/README.md
 
 # Review the plan
 terraform plan

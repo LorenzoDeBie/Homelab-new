@@ -41,8 +41,10 @@ You need `terraform`, `talosctl` and `kubectl`:
 
 ```bash
 cd terraform/talos
-terraform init
+terraform init -backend-config=prod.backend
 ```
+
+That file and the credentials for the state are described in [terraform/README.md](../terraform/README.md).
 
 The checks below also use `talosctl`, which needs a client config. To make one, you also need `sops`
 and the age key. From the repo root:
@@ -73,8 +75,8 @@ The cluster existed before this Terraform code, so the first apply adopts it. Cr
 schematic differs from `prod.tfvars`. Creating the `talos_cluster` skips the bootstrap when etcd
 already runs.
 
-Set up the remote state first (#195). With a local state, the secrets would sit in a plain-text file
-in your checkout.
+Set up the remote state first, as described in [terraform/README.md](../terraform/README.md). With a
+local state, the secrets would sit in a plain-text file in your checkout.
 
 1. Import the cluster's secrets, as described under "Restore the secrets".
 2. Check that `prod.tfvars` has the versions the cluster runs now:

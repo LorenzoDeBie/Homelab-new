@@ -108,6 +108,7 @@ Described by role. Concrete names, IPs and versions live in
 | BAK-3 | Plex config is copied nightly from node-local disk to the NAS. | Backup job succeeds; copy is under 24 h old. | met |
 | BAK-4 | The SOPS age key has at least two independent copies, one of them usable without any homelab hardware. | Recover the key from the second copy. | met |
 | BAK-5 | A restore from offsite is tested for at least one app per year. | App starts with restored config. | planned |
+| BAK-6 | The Terraform state is stored offsite, encrypted and locked, and Terraform can use it from another machine while the homelab is down. | `terraform plan` from a fresh clone shows no changes. | met |
 
 ### Observability (OBS)
 

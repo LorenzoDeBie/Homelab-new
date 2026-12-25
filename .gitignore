@@ -9,6 +9,8 @@ age.key
 !/terraform/talos/.terraform.lock.hcl
 *.tfstate
 *.tfstate.*
+# Saved plans hold the same secrets as the state
+*.tfplan
 *.tfvars
 !*.tfvars.example
 # This one is tracked: it describes the cluster and holds no secrets

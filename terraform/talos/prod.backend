@@ -1,0 +1,16 @@
+# Where the state is stored. This file is public: no keys and no account ID here.
+# Those come from environment variables. See terraform/README.md.
+
+bucket = "homelab-terraform-state"
+key    = "talos/terraform.tfstate"
+region = "auto"
+
+# Stops two runs from writing at the same time
+use_lockfile = true
+
+# R2 isn't AWS, so skip the checks and features that only exist there
+skip_credentials_validation = true
+skip_metadata_api_check     = true
+skip_region_validation      = true
+skip_requesting_account_id  = true
+skip_s3_checksum            = true
