@@ -9,12 +9,7 @@ resource "talos_machine_secrets" "homelab" {
   }
 }
 
-# Credentials for Terraform itself, made from the secrets on each run and not stored.
-ephemeral "talos_client_configuration" "admin" {
-  cluster_name    = var.cluster_name
-  machine_secrets = talos_machine_secrets.homelab.machine_secrets
-}
-
+# Used to drain a node before an upgrade. Made from the secrets on each run and not stored.
 ephemeral "talos_cluster_kubeconfig" "admin" {
   cluster_name    = var.cluster_name
   machine_secrets = talos_machine_secrets.homelab.machine_secrets
