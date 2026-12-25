@@ -1,0 +1,102 @@
+# Applies the Talos config of main: config changes, and Talos and Kubernetes upgrades.
+#
+# Start it by hand, from the Actions tab, and approve it. Do one node at a time while the
+# nodes run a Talos older than v1.13: Terraform doesn't drain those, and doesn't wait
+# until they're ready. See talos/UPGRADE.md.
+name: Terraform apply
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: What to apply
+        type: choice
+        required: true
+        options:
+          - wk03
+          - wk02
+          - wk01
+          - cp02
+          - everything
+
+# Never two at once, and never stop one halfway
+concurrency:
+  group: terraform-apply
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  talos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment: prod
+    permissions:
+      contents: read
+      id-token: write # to log in to Tailscale
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_ENDPOINT_URL_S3: ${{ secrets.AWS_ENDPOINT_URL_S3 }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: terraform/talos
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.14.7
+          terraform_wrapper: false
+
+      # The tag may only reach the Talos and Kubernetes APIs. The nodes are behind the
+      # subnet router; the action accepts its routes by itself.
+      - uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          oauth-client-id: ${{ vars.TS_CLIENT_ID }}
+          audience: ${{ vars.TS_AUDIENCE }}
+          tags: tag:github-actions
+          args: --accept-dns=false
+          use-cache: false
+
+      - run: terraform init -input=false -lockfile=readonly -backend-config=prod.backend
+
+      # talosctl in the version we're going to, with the login from the state
+      - name: Prepare the health check
+        run: |
+          version=$(sed -nE 's/^talos_version *= *"(.*)"/\1/p' prod.tfvars)
+          node=$(terraform show -json | jq -r '.values.root_module.resources[] | select(.address == "talos_cluster.homelab").values.node')
+          (umask 077; terraform show -json | jq --arg node "$node" '
+            .values.root_module.resources[] | select(.address == "talos_machine_secrets.homelab").values.client_configuration
+            | {context: "homelab", contexts: {homelab: {endpoints: [$node], nodes: [$node], ca: .ca_certificate, crt: .client_certificate, key: .client_key}}}
+          ' > "$RUNNER_TEMP/talosconfig")
+          cat > "$RUNNER_TEMP/health" <<EOF
+          docker run --rm --network host --user "$(id -u)" -v "$RUNNER_TEMP/talosconfig:/talosconfig:ro" \
+            ghcr.io/siderolabs/talosctl:$version --talosconfig /talosconfig health --wait-timeout 10m
+          EOF
+
+      - name: Check that the cluster is healthy before
+        run: bash "$RUNNER_TEMP/health"
+
+      # The plan file holds the cluster's keys: never upload it.
+      - name: Plan
+        env:
+          TARGET: ${{ inputs.target }}
+        run: |
+          args=()
+          if [ "$TARGET" != everything ]; then args+=("-target=talos_machine.$TARGET"); fi
+          terraform plan -input=false -no-color -var-file=prod.tfvars -out="$RUNNER_TEMP/tfplan" "${args[@]}" 2>&1 | tee "$RUNNER_TEMP/plan.txt"
+          # The provider only warns when it can't read a node, and then uses old values
+          if grep -q 'could not refresh talos_machine' "$RUNNER_TEMP/plan.txt"; then
+            echo "::error::A node could not be read, so this plan can't be trusted."
+            exit 1
+          fi
+
+      - name: Apply
+        run: terraform apply -input=false -no-color "$RUNNER_TEMP/tfplan"
+
+      - name: Check that the cluster is healthy after
+        run: bash "$RUNNER_TEMP/health"

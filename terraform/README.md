@@ -69,6 +69,24 @@ Without a copy, rebuild the state:
 - `talos/`: follow "First run" in [talos/UPGRADE.md](../talos/UPGRADE.md).
 - `proxmox/`: import each VM with `terraform import`, until the plan shows no changes.
 
+## GitHub Actions
+
+| Workflow | When | Needs an approval |
+|----------|------|-------------------|
+| **Terraform check** | Every PR: `fmt` and `validate` | No, it has no secrets |
+| **Terraform plan** | A PR that changes the Talos config: posts the plan as a comment | Yes, for each new commit |
+| **Terraform apply** | Started by hand from the Actions tab, on `main` only | Yes |
+
+**Read the changes before you approve**, also those in `.github/`. Everything in an approved run can read
+the state, and so the cluster's keys, and can reach the nodes.
+
+- **Secrets** are in the GitHub environments `plan` (only for PRs, with a read-only key for the state) and
+  `prod` (only for `main`). Never store them as repository secrets: those don't need an approval.
+- **Network:** a run joins the tailnet as `tag:github-actions`. The tailnet policy lets that tag reach the
+  Talos and Kubernetes APIs only. Tailscale trusts GitHub's own identity for the two environments, so no
+  Tailscale key is stored.
+- **`proxmox/`** isn't in here yet: plan and apply it by hand.
+
 ## Check without the state
 
 These need no bucket, keys or access to the homelab:
