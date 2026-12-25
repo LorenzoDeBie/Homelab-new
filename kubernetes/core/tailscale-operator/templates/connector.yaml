@@ -1,13 +1,16 @@
-# Tailscale Connector - Subnet Router for homelab network
-# This advertises 192.168.30.0/24 to the Tailnet, allowing remote
-# access to all internal services when connected via Tailscale
+# Tailscale Connector - subnet router and exit node for the homelab networks.
+# Two replicas on different nodes, so remote access keeps working while a node is
+# drained or rebooted. Tailscale fails the subnet routes over to the other replica.
+# Don't count on that for an exit node picked by hand: pick the other one instead.
 apiVersion: tailscale.com/v1alpha1
 kind: Connector
 metadata:
   name: homelab-subnet-router
 spec:
-  # Hostname shown in Tailscale admin console (becomes homelab-subnet-0)
-  hostname: homelab-subnet
+  replicas: 2
+  # Names in the Tailscale admin console: homelab-subnet-0 and homelab-subnet-1
+  hostnamePrefix: homelab-subnet
+  proxyClass: subnet-router
   # Tag for ACL matching and auto-approval
   tags:
     - tag:k8s-subnet
@@ -15,5 +18,21 @@ spec:
     advertiseRoutes:
       - "192.168.30.0/24"
       - "192.168.40.0/24"
-      
   exitNode: true
+---
+# Never run both replicas on the same node
+apiVersion: tailscale.com/v1alpha1
+kind: ProxyClass
+metadata:
+  name: subnet-router
+spec:
+  statefulSet:
+    pod:
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  tailscale.com/parent-resource: homelab-subnet-router
+                  tailscale.com/parent-resource-type: connector
