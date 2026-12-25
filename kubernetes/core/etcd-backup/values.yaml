@@ -28,7 +28,7 @@ images:
     tag: v1.12.5
   etcdutlImage:
     repository: gcr.io/etcd-development/etcd
-    tag: v3.6.15
+    tag: v3.7.5@sha256:330f243d2836a7d6af3d0468c64d308b7db17cc932e0836fabb0f2e28518c58b
   shellImage:
     repository: alpine
     tag: "3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e"
