@@ -4,12 +4,11 @@
 
 cluster_name = "homelab"
 
-# The Talos version is set per node, as image_version. Change either Talos or Kubernetes at a
-# time, one minor version at a time.
-kubernetes_version = "v1.35.2"
+# The version of the machine config, not of the nodes. Stays put during a Talos upgrade.
+talos_version = "v1.12"
 
-# Stays put during a Talos upgrade.
-config_format = "v1.12"
+# Upgrade either Kubernetes or Talos (image_version below), one minor version at a time.
+kubernetes_version = "v1.35.2"
 
 # A new node also needs a talos_machine block in main.tf.
 nodes = {

@@ -153,7 +153,7 @@ Check first:
 
 For each step:
 
-1. Set the node's `image_version` in `prod.tfvars` on a branch. Leave `config_format` alone. While
+1. Set the node's `image_version` in `prod.tfvars` on a branch. Leave `talos_version` alone. While
    the nodes run a Talos older than v1.13, make one PR per node, in the order of `main.tf`. In the
    PR for the control plane, also bump `talosctlImage` and `etcdutlImage` in
    `kubernetes/core/etcd-backup/values.yaml`, to match the new Talos and the etcd version it ships.
@@ -260,11 +260,11 @@ openssl dgst -sha256 -r talos/schematics/<name>.yaml
 The next `terraform apply` installs the new image and reboots the nodes that use it, also when the
 version stays the same.
 
-## Config format
+## Config version
 
-`config_format` in `prod.tfvars` sets which generation of the machine config Terraform writes. Newer
-Talos versions still accept older formats, so it stays put during an upgrade. From v1.14 on, the
-format moves many settings into documents of their own, and the current patches no longer fit.
+`talos_version` in `prod.tfvars` is the version of the machine config that Terraform writes, not the
+version the nodes run. Newer Talos versions still accept older configs, so it stays put during an
+upgrade. From v1.14 on, the config moves many settings into documents of their own, and the current patches no longer fit.
 Raise it in a separate PR, together with the patches.
 
 ## Kubelet serving certificates

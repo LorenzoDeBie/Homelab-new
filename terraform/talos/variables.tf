@@ -3,11 +3,6 @@ variable "cluster_name" {
   description = "Name of the Talos and Kubernetes cluster."
 }
 
-variable "config_format" {
-  type        = string
-  description = "Machine config format, as a Talos minor. Newer Talos accepts older formats. From v1.14 on, the format moves most settings to documents of their own, and the patches must move with it."
-}
-
 variable "extra_cert_sans" {
   type        = list(string)
   description = "Names on the Talos and Kubernetes API certificates, besides the control plane's address."
@@ -45,4 +40,9 @@ variable "nodes" {
     condition     = length([for node in var.nodes : node if node.role == "controlplane"]) == 1
     error_message = "Exactly one node must have the role controlplane."
   }
+}
+
+variable "talos_version" {
+  type        = string
+  description = "Version of the machine config, as a Talos minor. Not the version the nodes run: that's image_version. Newer Talos accepts older configs. From v1.14 on, most settings move to documents of their own, and the patches must move with it."
 }
