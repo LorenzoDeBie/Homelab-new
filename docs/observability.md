@@ -164,7 +164,7 @@ scrape it (a Service plus a hand-written Endpoints object) doesn't work here:
 ArgoCD excludes `Endpoints` by default, so that object is never created.
 Instead, the chart's etcd Service and ServiceMonitor are disabled and Prometheus
 scrapes etcd through `prometheus.prometheusSpec.additionalScrapeConfigs`, as job
-`kube-etcd`, at the control-plane address from `terraform/talos/terraform.tfvars`.
+`kube-etcd`, at the control-plane address from `terraform/talos/prod.tfvars`.
 `kubeEtcd.enabled` stays on so the default etcd rules and dashboard still render,
 and `EtcdTargetMissing` fires when there is no healthy etcd target.
 
@@ -634,7 +634,7 @@ kubectl top pod -n observability -l app.kubernetes.io/name=prometheus
 ### Missing Kubernetes Metrics
 
 For etcd, check that the `kube-etcd` target in `additionalScrapeConfigs`
-matches the control-plane address in `terraform/talos/terraform.tfvars`, and that
+matches the control-plane address in `terraform/talos/prod.tfvars`, and that
 Prometheus → Status → Targets shows it up.
 
 Verify pods can reach the etcd metrics port:

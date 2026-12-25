@@ -118,7 +118,7 @@
     {
       customType: 'regex',
       managerFilePatterns: [
-        '/terraform/talos/terraform\\.tfvars$/',
+        '/terraform/talos/prod\\.tfvars$/',
       ],
       matchStrings: [
         'talos_version\\s*=\\s*"(?<currentValue>v[\\d\\.]+)"',
@@ -129,7 +129,7 @@
     {
       customType: 'regex',
       managerFilePatterns: [
-        '/terraform/talos/terraform\\.tfvars$/',
+        '/terraform/talos/prod\\.tfvars$/',
       ],
       matchStrings: [
         'kubernetes_version\\s*=\\s*"(?<currentValue>v[\\d\\.]+)"',

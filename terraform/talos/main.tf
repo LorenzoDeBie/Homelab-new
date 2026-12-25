@@ -3,7 +3,8 @@
 # rest.
 #
 # Each node needs its own block: Terraform has no ordering between the instances of a
-# single for_each.
+# single for_each. With -parallelism=1 they would go one by one, but in any order, and
+# a failed node wouldn't stop the next one.
 #
 # Deleting a talos_machine only removes it from the state. The node itself is not reset.
 

@@ -3,7 +3,7 @@
 locals {
   patches_dir = "${path.module}/../../talos/patches"
 
-  # Patches that need a value from terraform.tfvars. The rest are plain files.
+  # Patches that need a value from prod.tfvars. The rest are plain files.
   node_patches = {
     for name, node in var.nodes : name => [
       yamlencode({
