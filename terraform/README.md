@@ -13,8 +13,8 @@ the workstation and the homelab, and Terraform works while the cluster is down.
 **The state of `talos/` holds the cluster's keys and tokens.** Anyone who can read the bucket controls
 the cluster.
 
-The bucket's details stay out of this public repo. They go in a git-ignored `prod.backend` file per
-directory, next to a committed `prod.backend.example`.
+Each directory has a `prod.backend` file with the bucket's settings. This repo is public, so the access
+keys and the R2 endpoint, which contains the Cloudflare account ID, come from environment variables.
 
 ### The bucket
 
@@ -22,7 +22,8 @@ Create it by hand, because Terraform needs it before it can run:
 
 - Keep public access off: no `r2.dev` URL and no custom domain. R2 encrypts everything at rest.
 - Create an R2 API token with **Object Read & Write**, limited to this bucket. It gives you the access
-  key ID and the secret access key. Keep both in your password manager.
+  key ID and the secret access key. Keep both in your password manager, together with the endpoint:
+  `https://<account ID>.r2.cloudflarestorage.com`.
 
 ### Set up a machine
 
@@ -30,20 +31,19 @@ Do this once per directory, here with `talos` as the example:
 
 ```bash
 cd terraform/talos
-cp prod.backend.example prod.backend   # then fill it in
-export AWS_ACCESS_KEY_ID=... AWS_SECRET_ACCESS_KEY=...
+export AWS_ENDPOINT_URL_S3=... AWS_ACCESS_KEY_ID=... AWS_SECRET_ACCESS_KEY=...
 terraform init -backend-config=prod.backend
 ```
 
-The keys must be set for every Terraform command. Don't put them in `prod.backend`: Terraform copies
-its contents into `.terraform/`.
+The three variables must be set for every Terraform command. Without the endpoint, Terraform looks for
+the bucket at AWS and fails.
 
 ### Move an existing local state
 
 Do this once, on the machine that has the local state:
 
 1. Copy `terraform.tfstate` to a safe place outside the repo.
-2. Fill in `prod.backend` and set the keys, as above.
+2. Set the environment variables, as above.
 3. Move the state, and answer `yes` to the question:
 
    ```bash

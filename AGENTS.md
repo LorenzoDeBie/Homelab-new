@@ -31,7 +31,7 @@ target state, with requirement IDs and current status, is in `docs/spec.md`.
    values.
 3. **Never modify or commit** `age.key`, `*.age`, `talos/clusterconfig/`, `/talos/talsecret.yaml`,
    `*.tfstate`, `*.tfvars` (except `terraform/talos/prod.tfvars`, which describes the cluster and
-   must never hold a secret), `*.tfplan`, `*.backend`, etcd snapshots (`*.snapshot`,
+   must never hold a secret), `*.tfplan`, etcd snapshots (`*.snapshot`,
    `snapshot.db`, `etcd-*.db`), decrypted
    SOPS output (`*.dec`, `*.decrypted`, `*.plain`, `*.unencrypted`, alone or before another
    extension; `secret.yaml`, `secrets.yaml`) or generated `kubeconfig`/`*.kubeconfig`/`talosconfig`
@@ -41,7 +41,8 @@ target state, with requirement IDs and current status, is in `docs/spec.md`.
 4. **Secrets are SOPS-encrypted only** (`*.sops.yaml`; rules in `.sops.yaml`). Encrypt before
    `git add`, then check with `git diff --cached` that only ciphertext is staged.
 5. **Keep private information out of the repo, PRs and issues:** names of people, household
-   details, account or bucket names, and step-by-step write-ups of security weaknesses. Describe
+   details, account or bucket names (except the bucket in
+   `terraform/*/prod.backend`), and step-by-step write-ups of security weaknesses. Describe
    security work as neutral hardening tasks.
 
 ## Where the truth lives

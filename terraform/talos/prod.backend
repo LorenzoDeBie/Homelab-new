@@ -1,11 +1,9 @@
-# Copy to prod.backend (git-ignored) and fill in. See terraform/README.md.
-# Don't put the access keys here: Terraform would copy them into .terraform/.
+# Where the state is stored. This file is public: no keys and no account ID here.
+# Those come from environment variables. See terraform/README.md.
 
-bucket = "YOUR_BUCKET"
-key    = "proxmox/terraform.tfstate"
+bucket = "homelab-terraform-state"
+key    = "talos/terraform.tfstate"
 region = "auto"
-
-endpoints = { s3 = "https://YOUR_ACCOUNT_ID.r2.cloudflarestorage.com" }
 
 # Stops two runs from writing at the same time
 use_lockfile = true
