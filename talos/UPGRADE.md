@@ -25,8 +25,11 @@ Things to know:
   `apply` hides the secrets.
 - **If a plan wants to create `talos_machine_secrets`, stop.** Terraform would make new keys, which
   the cluster doesn't accept. The state is missing: see "Restore the secrets".
-- **A plan doesn't contact the nodes.** It compares the code with what Terraform applied last, so
-  it doesn't notice a change made with `talosctl`. Make changes here instead.
+- **A plan reads the nodes first**, so it notices when someone changed the Talos version or the config
+  with `talosctl`. It has two blind spots:
+  - If it can't reach a node, it only warns (`could not refresh talos_machine`) and uses the last known
+    values. Don't trust that plan.
+  - It doesn't notice a Kubernetes version that was changed outside Terraform.
 - **A plan shows that a node's config changes, not what changes.** It only shows a hash. Review the
   diff of the PR for the details.
 - **Applying a config change can reboot a node.** Talos decides whether the change needs it.
