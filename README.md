@@ -101,15 +101,11 @@ pveum user token add terraform@pve terraform -privsep=0
 ```bash
 cd terraform/proxmox
 
-# Copy example and edit with your values
-cp terraform.tfvars.example terraform.tfvars
-vim terraform.tfvars
+# The Proxmox address and the VMs
+vim prod.tfvars
 
-# Required changes:
-# - proxmox_endpoint: Your Proxmox URL
-# - proxmox_node: Your node name
-# - proxmox_password or proxmox_api_token
-# - talos_iso_url: Get from https://factory.talos.dev
+# The token from the previous step
+export PM_API_TOKEN_ID='terraform@pve!terraform' PM_API_TOKEN_SECRET=...
 ```
 
 #### 1.5 Provision Talos VM
@@ -118,8 +114,8 @@ vim terraform.tfvars
 cd terraform/proxmox
 
 terraform init -backend-config=prod.backend   # see terraform/README.md
-terraform plan
-terraform apply
+terraform plan -var-file=prod.tfvars
+terraform apply -var-file=prod.tfvars
 
 # VM will boot from Talos ISO
 ```

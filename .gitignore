@@ -12,9 +12,8 @@ age.key
 # Saved plans hold the same secrets as the state
 *.tfplan
 *.tfvars
-!*.tfvars.example
-# This one is tracked: it describes the cluster and holds no secrets
-!/terraform/talos/prod.tfvars
+# These are tracked: they describe the cluster and the VMs, and hold no secrets
+!/terraform/*/prod.tfvars
 
 # Talos generated configs (contain secrets)
 talos/clusterconfig/

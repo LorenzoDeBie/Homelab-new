@@ -30,8 +30,8 @@ target state, with requirement IDs and current status, is in `docs/spec.md`.
    the cluster's keys. If you need to check a secret, check which keys it has, not their
    values.
 3. **Never modify or commit** `age.key`, `*.age`, `talos/clusterconfig/`, `/talos/talsecret.yaml`,
-   `*.tfstate`, `*.tfvars` (except `terraform/talos/prod.tfvars`, which describes the cluster and
-   must never hold a secret), `*.tfplan`, etcd snapshots (`*.snapshot`,
+   `*.tfstate`, `*.tfvars` (except `terraform/*/prod.tfvars`, which describe the cluster and the VMs
+   and must never hold a secret), `*.tfplan`, etcd snapshots (`*.snapshot`,
    `snapshot.db`, `etcd-*.db`), decrypted
    SOPS output (`*.dec`, `*.decrypted`, `*.plain`, `*.unencrypted`, alone or before another
    extension; `secret.yaml`, `secrets.yaml`) or generated `kubeconfig`/`*.kubeconfig`/`talosconfig`
@@ -54,7 +54,7 @@ docs.
 |------|--------|
 | Nodes, IPs, Talos/K8s versions, extensions | `terraform/talos/prod.tfvars`, `talos/schematics/` |
 | Talos machine config | `talos/patches/`, combined in `terraform/talos/config.tf` |
-| VMs and Proxmox hosts | `terraform/proxmox/` (real values sit in a git-ignored `*.tfvars`) |
+| VMs and Proxmox hosts | `terraform/proxmox/prod.tfvars` |
 | Terraform state and how to reach it | `terraform/README.md` |
 | What ArgoCD deploys | `kubernetes/{core,apps,observability}/**/*application.yaml` |
 | Public hostnames (tunnel) | `kubernetes/core/cloudflared/application.yaml` |

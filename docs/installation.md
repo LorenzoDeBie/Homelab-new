@@ -51,47 +51,19 @@ sed -i '' 's/AGE_PUBLIC_KEY_PLACEHOLDER/age1your_actual_public_key_here/g' .sops
 ```bash
 cd terraform/proxmox
 
-# Create your variables file
-cat > terraform.tfvars << 'EOF'
-# Proxmox connection
-proxmox_endpoint = "https://192.168.30.10:8006"  # Your Proxmox URL
-proxmox_node     = "pve"                          # Your node name
+# The Proxmox address and the VMs
+vim prod.tfvars
 
-# Authentication (choose one method)
-# Option 1: API Token (recommended)
-proxmox_api_token = "terraform@pve!terraform=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-
-# Option 2: Username/Password
-# proxmox_username = "root@pam"
-# proxmox_password = "your-password"
-
-# VM Configuration
-vm_id        = 200
-vm_name      = "talos-homelab"
-vm_cores     = 6
-vm_memory    = 16384      # 16GB in MB
-vm_disk_size = 100        # GB
-vm_storage   = "local-lvm"
-vm_bridge    = "vmbr0"
-vm_vlan_tag  = 30         # Set to null if not using VLANs
-
-# Talos ISO
-# Get URL from https://factory.talos.dev
-# Select: metal, amd64, no extensions (or add your extensions)
-talos_iso_url     = "https://factory.talos.dev/image/.../v1.9.1/metal-amd64.iso"
-talos_iso_storage = "local"
-EOF
+# The Proxmox login
+export PM_API_TOKEN_ID='terraform@pve!terraform' PM_API_TOKEN_SECRET=...
 ```
 
-### 1.4 Get Talos ISO URL
+### 1.4 Upload the Talos ISO
 
-1. Go to [Talos Factory](https://factory.talos.dev)
-2. Select Talos version (e.g., v1.9.1)
-3. Select platform: `metal`
-4. Select architecture: `amd64`
-5. Add extensions if needed (e.g., `qemu-guest-agent` for Proxmox)
-6. Copy the ISO URL
-7. Update `talos_iso_url` in `terraform.tfvars`
+1. Go to [Talos Factory](https://factory.talos.dev), and choose the version, `nocloud`, `amd64` and the
+   `qemu-guest-agent` extension.
+2. Upload the ISO to a Proxmox storage that every host can reach.
+3. Set `talos_iso_path` in `prod.tfvars`.
 
 ### 1.5 Provision the VM
 
@@ -102,10 +74,10 @@ cd terraform/proxmox
 terraform init -backend-config=prod.backend   # see terraform/README.md
 
 # Review the plan
-terraform plan
+terraform plan -var-file=prod.tfvars
 
 # Apply (creates the VM)
-terraform apply
+terraform apply -var-file=prod.tfvars
 ```
 
 The VM will boot from the Talos ISO. You should see it in the Proxmox console showing the Talos maintenance screen with the IP address.
@@ -570,7 +542,7 @@ Securely back up these files:
 
 1. **age.key**: SOPS private key - required to decrypt any secrets
 2. **talos/talsecret.sops.yaml**: Backup of the Talos cluster secrets - in Git, encrypted with the age key
-3. **terraform.tfvars**: Infrastructure configuration (if contains sensitive data)
+3. **The Terraform access keys**: for the state and for Proxmox, see `terraform/README.md`
 
 ### Cleanup
 
