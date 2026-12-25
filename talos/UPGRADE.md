@@ -33,7 +33,7 @@ Things to know:
 - **A plan shows that a node's config changes, not what changes.** It only shows a hash. Review the
   diff of the PR for the details.
 - **Applying a config change can reboot a node.** Talos decides whether the change needs it.
-- ArgoCD doesn't manage any of this. Merging a change does nothing until you apply it.
+- ArgoCD doesn't manage any of this. A merged change waits until you approve the apply.
 
 ## Set up your shell
 
@@ -115,19 +115,24 @@ The plan must not create, change or replace `talos_machine_secrets`.
 
 ## Apply with GitHub Actions
 
-The workflow **Terraform apply** does an apply on `main`: Actions tab, **Terraform apply**, **Run workflow**,
-choose a node or `everything`, and approve it. It checks that the cluster is healthy before and after. It
-reaches the nodes through the subnet router in the cluster, so keep the option to do it by hand, with the
-commands below.
+This is the normal way to change or upgrade the cluster:
 
-If it refuses to start because the cluster isn't healthy, fix that first. A node that stayed cordoned after
-a failed drain counts as unhealthy too.
+1. Open a PR. Approve its plan, and check the plan in the comment.
+2. Merge it. The workflow **Terraform apply** starts, and waits for your approval.
+3. Approve it. It checks that the cluster is healthy, then does the nodes one at a time with a health
+   check after each, and Kubernetes last. It stops at the first problem.
+
+If it stops, look at "When an apply fails" first. Then use **Re-run failed jobs**: finished nodes are
+skipped. It won't start while the cluster is unhealthy, and a node that stayed cordoned counts as that.
+
+It reaches the nodes through the subnet router in the cluster. If that's down, do it by hand with the
+commands below.
 
 ## Change the config
 
 1. Edit the patches or `prod.tfvars` on a branch, run the checks from `AGENTS.md` and open a PR.
 2. Approve the plan on the PR, and check its comment.
-3. After the merge, run the workflow **Terraform apply** for `everything`. It changes the nodes one by one.
+3. Merge it, and approve the apply. It changes the nodes one by one.
 
 Don't combine a config change with a new Kubernetes version. The new version would then reach the
 nodes through their config, without the checks that a Kubernetes upgrade does.
@@ -150,7 +155,7 @@ For each step:
 
 1. Set `talos_version` in `prod.tfvars` on a branch. Leave `config_format` alone. Bump
    `talosctlImage` and `etcdutlImage` in `kubernetes/core/etcd-backup/values.yaml` in the same PR,
-   to match the new Talos and the etcd version it ships. Merge it.
+   to match the new Talos and the etcd version it ships.
 2. Check that the cluster is healthy, and take an etcd snapshot outside the repo. The snapshot
    contains all Kubernetes secrets, so delete it when you're done.
 
@@ -159,7 +164,14 @@ For each step:
    talosctl --nodes $CP etcd snapshot ~/etcd-before-upgrade.db
    ```
 
-3. Upgrade the first node with the workflow **Terraform apply** for `wk03`, or by hand:
+3. Merge the PR and approve the apply. For each node it installs the new image, reboots the node and
+   checks the cluster before it starts on the next one. Nodes on Talos v1.13 or newer are also
+   drained first.
+
+   Plex is down while its node reboots, and the Kubernetes API while the control plane does. Apps
+   keep running then.
+
+   By hand, do one node at a time, in the order of `main.tf`:
 
    ```bash
    terraform apply -var-file=prod.tfvars -target=talos_machine.wk03
@@ -167,17 +179,7 @@ For each step:
    kubectl get nodes -o wide
    ```
 
-4. Upgrade the rest with the same workflow for `everything`, or with `terraform apply`. For each node it installs the new image, drains the
-   node, reboots it, waits until it's ready and uncordons it. Then it starts on the next one. A
-   failure stops the rest.
-
-   **While the nodes still run a Talos older than v1.13**, Terraform doesn't drain them and only
-   waits for the reboot, not until the node is ready. Repeat step 3 for each node instead, in the
-   order of `main.tf`.
-
-   Plex is down while its node reboots, and the Kubernetes API while the control plane does. Apps
-   keep running then.
-5. Check that every node kept its extensions, and that the Plex node still offers its GPU:
+4. Check that every node kept its extensions, and that the Plex node still offers its GPU:
 
    ```bash
    talosctl --nodes $NODES get extensions
@@ -201,9 +203,10 @@ snapshot first, as above.
    talosctl --nodes $CP upgrade-k8s --to <version> --dry-run
    ```
 
-2. Set `kubernetes_version` in `prod.tfvars` on a branch, with no other changes, and merge it.
-3. Run `terraform plan`. Only `talos_cluster` may change. Then run `terraform apply`. It upgrades
-   the control plane first, then the kubelet on each node. The nodes don't reboot.
+2. Set `kubernetes_version` in `prod.tfvars` on a branch, with no other changes. In the plan, only
+   `talos_cluster` may change.
+3. Merge the PR and approve the apply. It upgrades the control plane first, then the kubelet on each
+   node. The nodes don't reboot.
 4. Check the result:
 
    ```bash

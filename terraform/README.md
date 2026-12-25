@@ -75,7 +75,7 @@ Without a copy, rebuild the state:
 |----------|------|-------------------|
 | **Terraform check** | Every PR: `fmt` and `validate` | No, it has no secrets |
 | **Terraform plan** | A PR that changes the Talos config: posts the plan as a comment | Yes, for each new commit |
-| **Terraform apply** | Started by hand from the Actions tab, on `main` only | Yes |
+| **Terraform apply** | A merge to `main` that changes the Talos config: applies it | Yes |
 
 **Read the changes before you approve**, also those in `.github/`. Everything in an approved run can read
 the state, and so the cluster's keys, and can reach the nodes.

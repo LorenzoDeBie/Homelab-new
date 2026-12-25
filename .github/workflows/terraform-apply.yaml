@@ -1,23 +1,15 @@
-# Applies the Talos config of main: config changes, and Talos and Kubernetes upgrades.
-#
-# Start it by hand, from the Actions tab, and approve it. Do one node at a time while the
-# nodes run a Talos older than v1.13: Terraform doesn't drain those, and doesn't wait
-# until they're ready. See talos/UPGRADE.md.
+# Applies the Talos config after a merge to main: config changes, and Talos and
+# Kubernetes upgrades. Each run waits for an approval. See talos/UPGRADE.md.
 name: Terraform apply
 
 on:
-  workflow_dispatch:
-    inputs:
-      target:
-        description: What to apply
-        type: choice
-        required: true
-        options:
-          - wk03
-          - wk02
-          - wk01
-          - cp02
-          - everything
+  push:
+    branches:
+      - main
+    paths:
+      - talos/patches/**
+      - talos/schematics/**
+      - terraform/talos/**
 
 # Never two at once, and never stop one halfway
 concurrency:
@@ -30,7 +22,7 @@ permissions:
 jobs:
   talos:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     environment: prod
     permissions:
       contents: read
@@ -81,22 +73,25 @@ jobs:
       - name: Check that the cluster is healthy before
         run: bash "$RUNNER_TEMP/health"
 
+      # One node at a time, with a health check after each, in the order of main.tf. From
+      # Talos v1.13 on, Terraform waits for each node itself and one apply is enough.
       # The plan file holds the cluster's keys: never upload it.
-      - name: Plan
-        env:
-          TARGET: ${{ inputs.target }}
-        run: |
-          args=()
-          if [ "$TARGET" != everything ]; then args+=("-target=talos_machine.$TARGET"); fi
-          terraform plan -input=false -no-color -var-file=prod.tfvars -out="$RUNNER_TEMP/tfplan" "${args[@]}" 2>&1 | tee "$RUNNER_TEMP/plan.txt"
-          # The provider only warns when it can't read a node, and then uses old values
-          if grep -q 'could not refresh talos_machine' "$RUNNER_TEMP/plan.txt"; then
-            echo "::error::A node could not be read, so this plan can't be trusted."
-            exit 1
-          fi
-
       - name: Apply
-        run: terraform apply -input=false -no-color "$RUNNER_TEMP/tfplan"
+        run: |
+          apply() {
+            terraform plan -input=false -no-color -var-file=prod.tfvars -out="$RUNNER_TEMP/tfplan" "$@" 2>&1 | tee "$RUNNER_TEMP/plan.txt"
+            # The provider only warns when it can't read a node, and then uses old values
+            if grep -q 'could not refresh talos_machine' "$RUNNER_TEMP/plan.txt"; then
+              echo "::error::A node could not be read, so this plan can't be trusted."
+              exit 1
+            fi
+            terraform apply -input=false -no-color "$RUNNER_TEMP/tfplan"
+            bash "$RUNNER_TEMP/health"
+          }
 
-      - name: Check that the cluster is healthy after
-        run: bash "$RUNNER_TEMP/health"
+          for node in wk03 wk02 wk01 cp02; do
+            echo "=== $node"
+            apply "-target=talos_machine.$node"
+          done
+          echo "=== Kubernetes and the rest"
+          apply
