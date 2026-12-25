@@ -153,9 +153,10 @@ Check first:
 
 For each step:
 
-1. Set `talos_version` in `prod.tfvars` on a branch. Leave `config_format` alone. Bump
-   `talosctlImage` and `etcdutlImage` in `kubernetes/core/etcd-backup/values.yaml` in the same PR,
-   to match the new Talos and the etcd version it ships.
+1. Set the node's `image_version` in `prod.tfvars` on a branch. Leave `talos_version` alone. While
+   the nodes run a Talos older than v1.13, make one PR per node, in the order of `main.tf`. In the
+   PR for the control plane, also bump `talosctlImage` and `etcdutlImage` in
+   `kubernetes/core/etcd-backup/values.yaml`, to match the new Talos and the etcd version it ships.
 2. Check that the cluster is healthy, and take an etcd snapshot outside the repo. The snapshot
    contains all Kubernetes secrets, so delete it when you're done.
 
@@ -227,7 +228,7 @@ snapshot first, as above.
 - **The node doesn't come back:** open its console in Proxmox.
 - **Go back to the previous Talos:** `talosctl --nodes <node address> rollback`. On the control
   plane this can fail if the upgrade also moved etcd to a new minor. Restore the etcd snapshot in
-  that case. Revert `talos_version` in Git too, before you run Terraform again.
+  that case. Revert the node's `image_version` in Git too, before you run Terraform again.
 - **Kubernetes:** don't go back a minor. Fix the problem on the new version, or restore the etcd
   snapshot.
 - **Terraform itself is the problem:** `talosctl upgrade` with the image from `terraform plan`, and
@@ -259,12 +260,12 @@ openssl dgst -sha256 -r talos/schematics/<name>.yaml
 The next `terraform apply` installs the new image and reboots the nodes that use it, also when the
 version stays the same.
 
-## Config format
+## Config version
 
-`config_format` in `prod.tfvars` sets which generation of the machine config Terraform writes. Newer
-Talos versions still accept older formats, so it stays put during an upgrade. From v1.14 on, the
-format moves many settings into documents of their own, and the current patches no longer fit.
-Raise it in a separate PR, together with the patches.
+`talos_version` in `prod.tfvars` is the version of the machine config that Terraform writes, not the
+version the nodes run. Newer Talos versions still accept older configs, so it stays put during an
+upgrade. From v1.14 on, the config moves many settings into documents of their own, and the current
+patches no longer fit. Raise it in a separate PR, together with the patches.
 
 ## Kubelet serving certificates
 

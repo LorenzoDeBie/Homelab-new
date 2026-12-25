@@ -20,7 +20,7 @@ talosEndpoint: ""
 # Renovate's helm-values manager only tracks keys whose name ends in "image"
 # and that hold repository/tag, so keep the *Image names. A pinned digest is
 # written into tag as "tag@sha256:...". renovate.json5 stops talosctl and etcd
-# from automerging: bump them by hand together with talos_version in
+# from automerging: bump them by hand together with the Talos version in
 # terraform/talos/prod.tfvars and the etcd minor it ships.
 images:
   talosctlImage:
