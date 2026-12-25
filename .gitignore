@@ -12,12 +12,11 @@ age.key
 # Saved plans hold the same secrets as the state
 *.tfplan
 # Backend settings: this repo is public, so the bucket's details stay out of it
-*.tfbackend
-!*.tfbackend.example
+*.backend
 *.tfvars
 !*.tfvars.example
 # This one is tracked: it describes the cluster and holds no secrets
-!/terraform/talos/terraform.tfvars
+!/terraform/talos/prod.tfvars
 
 # Talos generated configs (contain secrets)
 talos/clusterconfig/

@@ -99,7 +99,7 @@ EOF
 cd terraform/proxmox
 
 # Initialize Terraform
-terraform init -backend-config=proxmox.s3.tfbackend   # see terraform/README.md
+terraform init -backend-config=prod.backend   # see terraform/README.md
 
 # Review the plan
 terraform plan
@@ -114,7 +114,7 @@ The VM will boot from the Talos ISO. You should see it in the Proxmox console sh
 
 Review these files and update them for your network:
 
-- `terraform/talos/terraform.tfvars`: node names, roles, addresses, gateway and versions
+- `terraform/talos/prod.tfvars`: node names, roles, addresses, gateway and versions
 - `talos/patches/all.yaml`: DNS and time servers
 
 For a new cluster, also replace the cluster secrets, from the repo root. Write the plain-text file
@@ -134,11 +134,11 @@ Then put the secrets into the Terraform state, as described in "Restore the secr
 ### 1.7 Install Talos and Bootstrap the Cluster
 
 Each VM must show the Talos maintenance screen and be reachable on the address it has in
-`terraform.tfvars`, for example through a DHCP reservation.
+`prod.tfvars`, for example through a DHCP reservation.
 
 ```bash
 cd terraform/talos
-terraform apply
+terraform apply -var-file=prod.tfvars
 ```
 
 This installs Talos on the nodes one by one, and then bootstraps etcd.

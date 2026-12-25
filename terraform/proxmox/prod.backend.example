@@ -1,15 +1,16 @@
-# Copy to proxmox.s3.tfbackend (git-ignored) and fill in. See terraform/README.md.
+# Copy to prod.backend (git-ignored) and fill in. See terraform/README.md.
 # Don't put the access keys here: Terraform would copy them into .terraform/.
 
 bucket = "YOUR_BUCKET"
 key    = "proxmox/terraform.tfstate"
-region = "YOUR_REGION"
+region = "auto"
+
+endpoints = { s3 = "https://YOUR_ACCOUNT_ID.r2.cloudflarestorage.com" }
 
 # Stops two runs from writing at the same time
 use_lockfile = true
 
-# For S3-compatible storage other than AWS. On AWS, remove everything below.
-endpoints                   = { s3 = "https://YOUR_S3_ENDPOINT" }
+# R2 isn't AWS, so skip the checks and features that only exist there
 skip_credentials_validation = true
 skip_metadata_api_check     = true
 skip_region_validation      = true

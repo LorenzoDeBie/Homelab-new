@@ -18,7 +18,7 @@ This document provides a comprehensive reference for all configurable values in 
 | File | Purpose | Encryption |
 |------|---------|------------|
 | `terraform/proxmox/terraform.tfvars` | Proxmox and VM settings | No (gitignored) |
-| `terraform/talos/terraform.tfvars` | Talos and Kubernetes versions, nodes and addresses | No |
+| `terraform/talos/prod.tfvars` | Talos and Kubernetes versions, nodes and addresses | No |
 | `talos/patches/` | Talos machine config patches | No |
 | `talos/talsecret.sops.yaml` | Backup of the Talos cluster secrets | Yes |
 | `.sops.yaml` | SOPS encryption rules | No |
@@ -45,7 +45,7 @@ This document provides a comprehensive reference for all configurable values in 
 | 192.168.30.10 | proxmox | Proxmox host | Proxmox |
 | 192.168.30.45 | pihole | Pi-hole DNS | Proxmox LXC |
 
-Talos node addresses are in `terraform/talos/terraform.tfvars`.
+Talos node addresses are in `terraform/talos/prod.tfvars`.
 
 ### Kubernetes LoadBalancer Pool
 
@@ -61,7 +61,7 @@ Configured in `kubernetes/core/cilium/l2-announcement.yaml`:
 
 ### Modifying IP Allocations
 
-**To change a Talos node's IP**: edit it in `terraform/talos/terraform.tfvars`, then follow "Change the
+**To change a Talos node's IP**: edit it in `terraform/talos/prod.tfvars`, then follow "Change the
 config" in [talos/UPGRADE.md](../talos/UPGRADE.md).
 
 **To change the LoadBalancer pool**:
@@ -182,7 +182,7 @@ Terraform (`terraform/talos/`) builds the machine configs and applies them. The 
 
 | File | Purpose |
 |------|---------|
-| `terraform/talos/terraform.tfvars` | Versions, and the nodes with their role, address and schematic |
+| `terraform/talos/prod.tfvars` | Versions, and the nodes with their role, address and schematic |
 | `talos/schematics/` | System extensions per kind of node |
 | `talos/patches/` | Settings for all nodes, the control plane and single nodes |
 
@@ -303,7 +303,7 @@ When setting up a new installation, update these files:
 
 - [ ] `.sops.yaml` - Add your age public key
 - [ ] `terraform/proxmox/terraform.tfvars` - Proxmox settings
-- [ ] `terraform/talos/terraform.tfvars` - Verify IP addresses
+- [ ] `terraform/talos/prod.tfvars` - Verify IP addresses
 - [ ] `kubernetes/core/nfs-csi/storageclass.yaml` - TrueNAS IP and pool
 - [ ] `kubernetes/core/cert-manager/clusterissuer.yaml` - Your email
 - [ ] `kubernetes/core/argocd-apps.yaml` - Your Git repository URL

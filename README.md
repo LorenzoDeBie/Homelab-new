@@ -117,7 +117,7 @@ vim terraform.tfvars
 ```bash
 cd terraform/proxmox
 
-terraform init -backend-config=proxmox.s3.tfbackend   # see terraform/README.md
+terraform init -backend-config=prod.backend   # see terraform/README.md
 terraform plan
 terraform apply
 
@@ -131,9 +131,9 @@ export SOPS_AGE_KEY_FILE=$PWD/age.key
 cd terraform/talos
 
 # Installs Talos on the nodes and bootstraps the cluster. The VMs must be booted from the ISO
-# and reachable on their addresses in terraform.tfvars.
-terraform init -backend-config=talos.s3.tfbackend   # see terraform/README.md
-terraform apply
+# and reachable on their addresses in prod.tfvars.
+terraform init -backend-config=prod.backend   # see terraform/README.md
+terraform apply -var-file=prod.tfvars
 
 # Get kubeconfig (for the talosctl setup, see talos/UPGRADE.md)
 talosctl --nodes <control-plane-ip> kubeconfig ~/.kube/config
@@ -429,7 +429,7 @@ After applying config changes:
 
 ```bash
 # Apply and reboot
-cd terraform/talos && terraform apply
+cd terraform/talos && terraform apply -var-file=prod.tfvars
 talosctl --nodes <node-ip> reboot
 
 # Approve kubelet serving CSRs after reboot

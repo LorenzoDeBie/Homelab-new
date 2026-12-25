@@ -135,7 +135,7 @@ git push
 
 ### Manual etcd Backup
 
-Node address: see `terraform/talos/terraform.tfvars`.
+Node address: see `terraform/talos/prod.tfvars`.
 
 ```bash
 # Create etcd snapshot
@@ -226,7 +226,7 @@ kubectl get pods -A
 2. **Apply Configuration**:
    ```bash
    # In terraform/talos, see "Add or reinstall a node" in talos/UPGRADE.md
-   terraform apply -replace=talos_machine.<name> -target=talos_machine.<name>
+   terraform apply -var-file=prod.tfvars -replace=talos_machine.<name> -target=talos_machine.<name>
    ```
 
 3. **Restore etcd** (if backup available):
