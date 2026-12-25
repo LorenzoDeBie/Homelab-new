@@ -69,6 +69,18 @@ Without a copy, rebuild the state:
 - `talos/`: follow "First run" in [talos/UPGRADE.md](../talos/UPGRADE.md).
 - `proxmox/`: import each VM with `terraform import`, until the plan shows no changes.
 
+## Pull requests
+
+- **Terraform check** runs `fmt` and `validate` on every PR, without secrets.
+- **Terraform plan** runs when a PR changes the Talos config, and posts the plan as a comment. It waits
+  until you approve it. **Read the changes before you approve**, also those in `.github/`: everything in
+  that run can read the state, and so the cluster's keys. Each new commit needs a new approval.
+
+The secrets for the plan are in the GitHub environment `plan`, which only PRs can use after an approval.
+Never store them as repository secrets: those don't need one. The key for the state is read-only.
+
+There is no plan for `proxmox/` yet, because it has to reach Proxmox. Applying is done by hand.
+
 ## Check without the state
 
 These need no bucket, keys or access to the homelab:

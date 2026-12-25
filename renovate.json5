@@ -82,6 +82,14 @@
       ],
     },
     {
+      // Workflows run with access to secrets, so read what changed first.
+      matchManagers: [
+        'github-actions',
+      ],
+      pinDigests: true,
+      automerge: false,
+    },
+    {
       // Must follow talos_version and the etcd minor Talos ships: bump by hand.
       matchPackageNames: [
         'ghcr.io/siderolabs/talosctl',
