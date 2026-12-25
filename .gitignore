@@ -9,6 +9,11 @@ age.key
 !/terraform/talos/.terraform.lock.hcl
 *.tfstate
 *.tfstate.*
+# Saved plans hold the same secrets as the state
+*.tfplan
+# Backend settings: this repo is public, so the bucket's details stay out of it
+*.tfbackend
+!*.tfbackend.example
 *.tfvars
 !*.tfvars.example
 # This one is tracked: it describes the cluster and holds no secrets

@@ -1,0 +1,17 @@
+# Copy to talos.s3.tfbackend (git-ignored) and fill in. See terraform/README.md.
+# Don't put the access keys here: Terraform would copy them into .terraform/.
+
+bucket = "YOUR_BUCKET"
+key    = "talos/terraform.tfstate"
+region = "YOUR_REGION"
+
+# Stops two runs from writing at the same time
+use_lockfile = true
+
+# For S3-compatible storage other than AWS. On AWS, remove everything below.
+endpoints                   = { s3 = "https://YOUR_S3_ENDPOINT" }
+skip_credentials_validation = true
+skip_metadata_api_check     = true
+skip_region_validation      = true
+skip_requesting_account_id  = true
+skip_s3_checksum            = true

@@ -117,7 +117,7 @@ vim terraform.tfvars
 ```bash
 cd terraform/proxmox
 
-terraform init
+terraform init -backend-config=proxmox.s3.tfbackend   # see terraform/README.md
 terraform plan
 terraform apply
 
@@ -132,7 +132,7 @@ cd terraform/talos
 
 # Installs Talos on the nodes and bootstraps the cluster. The VMs must be booted from the ISO
 # and reachable on their addresses in terraform.tfvars.
-terraform init
+terraform init -backend-config=talos.s3.tfbackend   # see terraform/README.md
 terraform apply
 
 # Get kubeconfig (for the talosctl setup, see talos/UPGRADE.md)
