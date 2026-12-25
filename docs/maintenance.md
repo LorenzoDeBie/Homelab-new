@@ -217,45 +217,17 @@ talosctl --nodes <control-plane-ip> health --wait-timeout 10m
 kubectl get pods -A
 ```
 
-### Scenario 3: Node Corruption (Reinstall Required)
+### Scenario 3: VM Lost or Corrupted (Reinstall Required)
 
-**Resolution**: Reinstall Talos, restore etcd
-
-1. **Boot from Talos ISO** (via Proxmox)
-
-2. **Apply Configuration**:
-   ```bash
-   # In terraform/talos, see "Add or reinstall a node" in talos/UPGRADE.md
-   terraform apply -var-file=prod.tfvars -replace=talos_machine.<name> -target=talos_machine.<name>
-   ```
-
-3. **Restore etcd** (if backup available):
-   ```bash
-   talosctl --nodes <control-plane-ip> etcd recover \
-     --backup-path=/path/to/etcd-backup.db
-   ```
-
-4. **Or Bootstrap Fresh**:
-   ```bash
-   talosctl --nodes <control-plane-ip> bootstrap
-   ```
-
-5. **Apply ArgoCD Apps**:
-   ```bash
-   kubectl apply -f kubernetes/core/argocd-apps.yaml
-   kubectl apply -f kubernetes/apps/apps.yaml
-   kubectl apply -f kubernetes/observability/observability.yaml
-   ```
+**Resolution**: Follow the partial-rebuild notes in the [rebuild runbook](rebuild.md). A lost
+worker only needs a new VM and its machine config (plus the Plex config restore if it was
+talos-wk01). A lost control plane also needs etcd
+restored from the latest snapshot (`talosctl bootstrap --recover-from`).
 
 ### Scenario 4: Complete Data Loss
 
-**Resolution**: Full rebuild from Git + backups
-
-1. **Provision new infrastructure** (Terraform)
-2. **Install Talos and bootstrap Kubernetes** (`terraform/talos/`)
-3. **Install ArgoCD and apply apps**
-4. **Restore NFS data from TrueNAS backups**
-5. **Recreate SOPS secret from backed-up age.key**
+**Resolution**: Full rebuild from Git, the age key and the latest etcd snapshot. Follow the
+[rebuild runbook](rebuild.md) step by step.
 
 ### Scenario 5: Lost age.key
 
