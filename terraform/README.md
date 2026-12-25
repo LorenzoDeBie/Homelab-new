@@ -38,6 +38,11 @@ terraform init -backend-config=prod.backend
 The three variables must be set for every Terraform command. Without the endpoint, Terraform looks for
 the bucket at AWS and fails.
 
+`proxmox/` also needs a Proxmox API token, in `PM_API_TOKEN_ID` and `PM_API_TOKEN_SECRET`.
+
+Pass the settings to every `plan`, `apply` and `import` with `-var-file=prod.tfvars`. Terraform doesn't
+load that file by itself.
+
 ### Move an existing local state
 
 Do this once, on the machine that has the local state:
@@ -48,11 +53,11 @@ Do this once, on the machine that has the local state:
 
    ```bash
    terraform init -backend-config=prod.backend -migrate-state
-   terraform plan
+   terraform plan -var-file=prod.tfvars
    ```
 
    The plan must show no changes. If it wants to create everything, stop: the state didn't move.
-4. Repeat the plan from a fresh clone, with the same variables.
+4. Repeat the plan from a fresh clone.
 5. Delete the local `terraform.tfstate`, its backups and the copy from step 1.
 
 ### If the state is lost or damaged

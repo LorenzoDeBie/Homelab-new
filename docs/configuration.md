@@ -17,7 +17,7 @@ This document provides a comprehensive reference for all configurable values in 
 
 | File | Purpose | Encryption |
 |------|---------|------------|
-| `terraform/proxmox/terraform.tfvars` | Proxmox and VM settings | No (gitignored) |
+| `terraform/proxmox/prod.tfvars` | Proxmox address and the VMs | No |
 | `terraform/talos/prod.tfvars` | Talos and Kubernetes versions, nodes and addresses | No |
 | `talos/patches/` | Talos machine config patches | No |
 | `talos/talsecret.sops.yaml` | Backup of the Talos cluster secrets | Yes |
@@ -134,47 +134,9 @@ metadata:
 
 ## Terraform Variables
 
-### File: `terraform/proxmox/terraform.tfvars`
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `proxmox_endpoint` | - | Proxmox API URL (e.g., `https://192.168.30.10:8006`) |
-| `proxmox_node` | - | Proxmox node name (e.g., `pve`) |
-| `proxmox_username` | `root@pam` | Proxmox username |
-| `proxmox_password` | - | Proxmox password (or use API token) |
-| `proxmox_api_token` | - | Proxmox API token (recommended) |
-| `vm_id` | `200` | VM ID for Talos |
-| `vm_name` | `talos-homelab` | VM name |
-| `vm_cores` | `6` | CPU cores |
-| `vm_memory` | `16384` | RAM in MB (16GB) |
-| `vm_disk_size` | `100` | Disk size in GB |
-| `vm_storage` | `local-lvm` | Proxmox storage pool |
-| `vm_bridge` | `vmbr0` | Network bridge |
-| `vm_vlan_tag` | `30` | VLAN tag (null for no VLAN) |
-| `talos_iso_url` | - | Talos ISO download URL |
-| `talos_iso_storage` | `local` | Storage for ISO |
-
-### Example Configuration
-
-```hcl
-# terraform/proxmox/terraform.tfvars
-
-proxmox_endpoint  = "https://192.168.30.10:8006"
-proxmox_node      = "pve"
-proxmox_api_token = "terraform@pve!terraform=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-
-vm_id        = 200
-vm_name      = "talos-homelab"
-vm_cores     = 6
-vm_memory    = 16384
-vm_disk_size = 100
-vm_storage   = "local-lvm"
-vm_bridge    = "vmbr0"
-vm_vlan_tag  = 30
-
-talos_iso_url     = "https://factory.talos.dev/image/xxxxx/v1.9.1/metal-amd64.iso"
-talos_iso_storage = "local"
-```
+The VMs are described in `terraform/proxmox/prod.tfvars`. `terraform/proxmox/variables.tf` explains each
+value. The Proxmox login and the access to the state come from environment variables, see
+[terraform/README.md](../terraform/README.md).
 
 ## Talos Configuration
 
@@ -302,7 +264,7 @@ When setting up a new installation, update these files:
 ### Required Changes
 
 - [ ] `.sops.yaml` - Add your age public key
-- [ ] `terraform/proxmox/terraform.tfvars` - Proxmox settings
+- [ ] `terraform/proxmox/prod.tfvars` - Proxmox settings
 - [ ] `terraform/talos/prod.tfvars` - Verify IP addresses
 - [ ] `kubernetes/core/nfs-csi/storageclass.yaml` - TrueNAS IP and pool
 - [ ] `kubernetes/core/cert-manager/clusterissuer.yaml` - Your email
@@ -322,8 +284,8 @@ When setting up a new installation, update these files:
 
 ```bash
 cd terraform/proxmox
-terraform plan
-terraform apply
+terraform plan -var-file=prod.tfvars
+terraform apply -var-file=prod.tfvars
 ```
 
 ### Talos Changes
