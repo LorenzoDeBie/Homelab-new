@@ -47,13 +47,13 @@ jobs:
           terraform_wrapper: false
 
       # The tag may only reach the Talos and Kubernetes APIs. The nodes are behind the
-      # subnet router, so accept its routes.
+      # subnet router; the action accepts its routes by itself.
       - uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
         with:
           oauth-client-id: ${{ vars.TS_CLIENT_ID }}
           audience: ${{ vars.TS_AUDIENCE }}
           tags: tag:github-actions
-          args: --accept-routes --accept-dns=false
+          args: --accept-dns=false
           use-cache: false
 
       # Don't save the plan with -out or upload it: a plan file holds the cluster's keys.
