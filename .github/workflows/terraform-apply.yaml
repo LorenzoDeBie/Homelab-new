@@ -59,7 +59,7 @@ jobs:
       # talosctl in the version we're going to, with the login from the state
       - name: Prepare the health check
         run: |
-          version=$(sed -nE 's/^talos_version *= *"(.*)"/\1/p' prod.tfvars)
+          version=$(sed -nE 's/^ *image_version *= *"(.*)"/\1/p' prod.tfvars | sort -V | tail -1)
           node=$(terraform show -json | jq -r '.values.root_module.resources[] | select(.address == "talos_cluster.homelab").values.node')
           (umask 077; terraform show -json | jq --arg node "$node" '
             .values.root_module.resources[] | select(.address == "talos_machine_secrets.homelab").values.client_configuration
