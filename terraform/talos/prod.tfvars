@@ -6,7 +6,7 @@ cluster_name = "homelab"
 
 # Change one of these at a time, one minor version at a time.
 talos_version      = "v1.12.5"
-kubernetes_version = "v1.35.2"
+kubernetes_version = "v1.35.12"
 
 # Stays put during a Talos upgrade.
 config_format = "v1.12"
