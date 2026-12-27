@@ -119,8 +119,8 @@ This is the normal way to change or upgrade the cluster:
 
 1. Open a PR. Approve its plan, and check the plan in the comment.
 2. Merge it. The workflow **Terraform apply** starts, and waits for your approval.
-3. Approve it. It checks that the cluster is healthy, then does the nodes one at a time with a health
-   check after each, and Kubernetes last. It stops at the first problem.
+3. Approve it. It checks that the cluster is healthy, then does the nodes one at a time and Kubernetes
+   last, and checks the cluster again. If a node fails, it doesn't start on the next one.
 
 If it stops, look at "When an apply fails" first. Then use **Re-run failed jobs**: finished nodes are
 skipped. It won't start while the cluster is unhealthy, and a node that stayed cordoned counts as that.
@@ -154,9 +154,10 @@ Check first:
 For each step:
 
 1. Set the node's `image_version` in `prod.tfvars` on a branch. Leave `talos_version` alone. While
-   the nodes run a Talos older than v1.13, make one PR per node, in the order of `main.tf`. In the
-   PR for the control plane, also bump `talosctlImage` and `etcdutlImage` in
-   `kubernetes/core/etcd-backup/values.yaml`, to match the new Talos and the etcd version it ships.
+   the nodes run a Talos older than v1.13, make one PR per node, in the order of `main.tf`, so that
+   each node gets a health check. In the PR for the control plane, also bump `talosctlImage` and
+   `etcdutlImage` in `kubernetes/core/etcd-backup/values.yaml`, to match the new Talos and the etcd
+   version it ships.
 2. Check that the cluster is healthy, and take an etcd snapshot outside the repo. The snapshot
    contains all Kubernetes secrets, so delete it when you're done.
 
@@ -165,9 +166,9 @@ For each step:
    talosctl --nodes $CP etcd snapshot ~/etcd-before-upgrade.db
    ```
 
-3. Merge the PR and approve the apply. For each node it installs the new image, reboots the node and
-   checks the cluster before it starts on the next one. Nodes on Talos v1.13 or newer are also
-   drained first.
+3. Merge the PR and approve the apply. For each node it installs the new image, drains the node and
+   reboots it. It starts on the next node when this one is ready again, or, if the node ran a Talos
+   older than v1.13, as soon as it has rebooted.
 
    Plex is down while its node reboots, and the Kubernetes API while the control plane does. Apps
    keep running then.
