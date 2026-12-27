@@ -153,11 +153,9 @@ Check first:
 
 For each step:
 
-1. Set the node's `image_version` in `prod.tfvars` on a branch. Leave `talos_version` alone. While
-   the nodes run a Talos older than v1.13, make one PR per node, in the order of `main.tf`, so that
-   each node gets a health check. In the PR for the control plane, also bump `talosctlImage` and
-   `etcdutlImage` in `kubernetes/core/etcd-backup/values.yaml`, to match the new Talos and the etcd
-   version it ships.
+1. Set the `image_version` of every node in `prod.tfvars` on a branch. In the same PR, bump
+   `talosctlImage` and `etcdutlImage` in `kubernetes/core/etcd-backup/values.yaml`, to match the new
+   Talos and the etcd version it ships. For `talos_version`, see "Config version".
 2. Check that the cluster is healthy, and take an etcd snapshot outside the repo. The snapshot
    contains all Kubernetes secrets, so delete it when you're done.
 
@@ -167,8 +165,7 @@ For each step:
    ```
 
 3. Merge the PR and approve the apply. For each node it installs the new image, drains the node and
-   reboots it. It starts on the next node when this one is ready again, or, if the node ran a Talos
-   older than v1.13, as soon as it has rebooted.
+   reboots it. It starts on the next node when this one is ready again.
 
    Plex is down while its node reboots, and the Kubernetes API while the control plane does. Apps
    keep running then.
@@ -264,9 +261,13 @@ version stays the same.
 ## Config version
 
 `talos_version` in `prod.tfvars` is the version of the machine config that Terraform writes, not the
-version the nodes run. Newer Talos versions still accept older configs, so it stays put during an
-upgrade. From v1.14 on, the config moves many settings into documents of their own, and the current
-patches no longer fit. Raise it in a separate PR, together with the patches.
+version the nodes run. It must never be newer than the nodes: an older Talos doesn't know the new
+settings. Newer Talos versions still accept older configs.
+
+- If the new version gives the same config, raise it in the PR that upgrades the nodes.
+- If the config changes, raise it in its own PR after the upgrade, together with the patches. That is
+  the case for v1.14: it moves many settings into documents of their own, and the current patches no
+  longer fit.
 
 ## Kubelet serving certificates
 
