@@ -35,7 +35,7 @@ nodes = {
     role          = "worker"
     address       = "192.168.40.54"
     schematic     = "base"
-    image_version = "v1.12.5"
+    image_version = "v1.12.12"
   }
 }
 
