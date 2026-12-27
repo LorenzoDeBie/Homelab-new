@@ -4,8 +4,9 @@
 
 cluster_name = "homelab"
 
-# The version of the machine config, not of the nodes. Stays put during a Talos upgrade.
-talos_version = "v1.12"
+# The version of the machine config, not of the nodes. See "Config version" in
+# talos/UPGRADE.md before you raise it.
+talos_version = "v1.13"
 
 # Upgrade either Kubernetes or Talos (image_version below), one minor version at a time.
 kubernetes_version = "v1.35.2"
@@ -16,26 +17,26 @@ nodes = {
     role          = "controlplane"
     address       = "192.168.40.51"
     schematic     = "base"
-    image_version = "v1.12.12"
+    image_version = "v1.13.14"
   }
   talos-wk01 = {
     role          = "worker"
     address       = "192.168.40.52"
     schematic     = "gpu"
-    image_version = "v1.12.12"
+    image_version = "v1.13.14"
     patches       = ["plex"]
   }
   talos-wk02 = {
     role          = "worker"
     address       = "192.168.40.53"
     schematic     = "base"
-    image_version = "v1.12.12"
+    image_version = "v1.13.14"
   }
   talos-wk03 = {
     role          = "worker"
     address       = "192.168.40.54"
     schematic     = "base"
-    image_version = "v1.12.12"
+    image_version = "v1.13.14"
   }
 }
 
