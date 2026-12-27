@@ -10,7 +10,7 @@ locals {
     for name, node in var.nodes : name => format(
       "factory.talos.dev/nocloud-installer/%s:%s",
       filesha256("${path.module}/../../talos/schematics/${node.schematic}.yaml"),
-      var.talos_version,
+      node.image_version,
     )
   }
 }
