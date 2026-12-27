@@ -32,7 +32,8 @@ Things to know:
   - It doesn't notice a Kubernetes version that was changed outside Terraform.
 - **A plan shows that a node's config changes, not what changes.** It only shows a hash. Review the
   diff of the PR for the details.
-- **Applying a config change can reboot a node.** Talos decides whether the change needs it.
+- **Applying a config change doesn't reboot a node.** Some settings, such as workload isolation, only
+  take effect after the next reboot.
 - ArgoCD doesn't manage any of this. A merged change waits until you approve the apply.
 
 ## Set up your shell
@@ -265,9 +266,7 @@ version the nodes run. It must never be newer than the nodes: an older Talos doe
 settings. Newer Talos versions still accept older configs.
 
 - If the new version gives the same config, raise it in the PR that upgrades the nodes.
-- If the config changes, raise it in its own PR after the upgrade, together with the patches. That is
-  the case for v1.14: it moves many settings into documents of their own, and the current patches no
-  longer fit.
+- If the config changes, raise it in its own PR after the upgrade, together with the patches.
 
 ## Kubelet serving certificates
 
