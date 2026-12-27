@@ -34,10 +34,6 @@ spec:
             # Overseerr - public access for media requests
             - hostname: requests.lorenzodebie.be
               service: http://seerr.media.svc.cluster.local:80
-
-            # Wordpress - Wedding RSVP Site
-            - hostname: wedding.lorenzodebie.be
-              service: http://wp-wedding.wedding.svc.cluster.local:80
         
         # Pinned so Renovate can track it (the chart default is its old appVersion).
         image:
