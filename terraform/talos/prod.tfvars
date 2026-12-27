@@ -17,26 +17,26 @@ nodes = {
     role          = "controlplane"
     address       = "192.168.40.51"
     schematic     = "base"
-    image_version = "v1.13.14"
+    image_version = "v1.14.9"
   }
   talos-wk01 = {
     role          = "worker"
     address       = "192.168.40.52"
     schematic     = "gpu"
-    image_version = "v1.13.14"
+    image_version = "v1.14.9"
     patches       = ["plex"]
   }
   talos-wk02 = {
     role          = "worker"
     address       = "192.168.40.53"
     schematic     = "base"
-    image_version = "v1.13.14"
+    image_version = "v1.14.9"
   }
   talos-wk03 = {
     role          = "worker"
     address       = "192.168.40.54"
     schematic     = "base"
-    image_version = "v1.13.14"
+    image_version = "v1.14.9"
   }
 }
 
