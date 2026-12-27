@@ -52,7 +52,7 @@ ephemeral "talos_machine_configuration" "node" {
   cluster_endpoint   = local.cluster_endpoint
   machine_type       = each.value.role
   machine_secrets    = talos_machine_secrets.homelab.machine_secrets
-  talos_version      = var.config_format
+  talos_version      = var.talos_version
   kubernetes_version = var.kubernetes_version
 
   config_patches = concat(

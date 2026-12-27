@@ -90,7 +90,7 @@
       automerge: false,
     },
     {
-      // Must follow talos_version and the etcd minor Talos ships: bump by hand.
+      // Must follow the Talos version in prod.tfvars and the etcd minor Talos ships: bump by hand.
       matchPackageNames: [
         'ghcr.io/siderolabs/talosctl',
         'gcr.io/etcd-development/etcd',
@@ -129,7 +129,7 @@
         '/terraform/talos/prod\\.tfvars$/',
       ],
       matchStrings: [
-        'talos_version\\s*=\\s*"(?<currentValue>v[\\d\\.]+)"',
+        'image_version\\s*=\\s*"(?<currentValue>v[\\d\\.]+)"',
       ],
       depNameTemplate: 'siderolabs/talos',
       datasourceTemplate: 'github-releases',
