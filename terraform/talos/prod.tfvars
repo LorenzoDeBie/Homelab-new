@@ -9,7 +9,7 @@ cluster_name = "homelab"
 talos_version = "v1.14"
 
 # Upgrade either Kubernetes or Talos (image_version below), one minor version at a time.
-kubernetes_version = "v1.35.2"
+kubernetes_version = "v1.36.8"
 
 # A new node also needs a talos_machine block in main.tf.
 nodes = {
