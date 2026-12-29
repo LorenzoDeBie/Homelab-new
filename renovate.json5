@@ -145,6 +145,18 @@
       depNameTemplate: 'kubernetes/kubernetes',
       datasourceTemplate: 'github-releases',
     },
+    {
+      // This datasource also updates the checksum of the download.
+      customType: 'regex',
+      managerFilePatterns: [
+        '/kubernetes/.+/argocd/values\\.yaml$/',
+      ],
+      matchStrings: [
+        'SOPS_VERSION=(?<currentValue>v[\\d\\.]+)\\s+SOPS_SHA256=(?<currentDigest>[a-f0-9]{64})',
+      ],
+      depNameTemplate: 'getsops/sops',
+      datasourceTemplate: 'github-release-attachments',
+    },
   ],
   ignoreTests: true
 }

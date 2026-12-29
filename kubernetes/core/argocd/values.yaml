@@ -112,9 +112,11 @@ argo-cd:
           - -c
           - |
             set -e
-            wget -qO /custom-tools/sops https://github.com/getsops/sops/releases/download/v3.11.0/sops-v3.11.0.linux.amd64
-            # From the release's checksums.txt. Update it together with the version.
-            echo "775f1384d55decfad228e7196a3f683791914f92a473f78fc47700531c29dfef  /custom-tools/sops" | sha256sum -c -
+            # Renovate updates both of these
+            SOPS_VERSION=v3.11.0
+            SOPS_SHA256=775f1384d55decfad228e7196a3f683791914f92a473f78fc47700531c29dfef
+            wget -qO /custom-tools/sops "https://github.com/getsops/sops/releases/download/$SOPS_VERSION/sops-$SOPS_VERSION.linux.amd64"
+            echo "$SOPS_SHA256  /custom-tools/sops" | sha256sum -c -
             chmod +x /custom-tools/sops
         volumeMounts:
           - name: custom-tools
