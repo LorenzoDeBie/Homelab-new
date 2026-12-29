@@ -403,7 +403,7 @@ data:
         attrs:
           scope_name: groups
           expression: |
-            return [group.name for group in user.ak_groups.all()]
+            return {"groups": [group.name for group in user.groups.all()]}
 
       # Bind the groups scope to the provider
       - model: authentik_providers_oauth2.oauth2provider
@@ -480,7 +480,7 @@ data:
         attrs:
           scope_name: groups
           expression: |
-            return [group.name for group in user.ak_groups.all()]
+            return {"groups": [group.name for group in user.groups.all()]}
 
       # OAuth2/OIDC Provider for Grafana
       - model: authentik_providers_oauth2.oauth2provider
