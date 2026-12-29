@@ -86,6 +86,7 @@ Described by role. Concrete names, IPs and versions live in
 | Authentik | SSO for internal apps | Admin | Internal gateway | Postgres on `nfs-config` | Hours (blocks internal UIs) |
 | ArgoCD | GitOps delivery | Admin | Internal gateway, OIDC | Rebuilt from Git | Hours |
 | Prometheus, Grafana, Loki, Alertmanager | Monitoring and alerting | Admin | Internal gateway, OIDC | Rebuildable | Hours, if OBS-1 covers the gap |
+| Uptime Kuma | Website checks with alerts | Admin | Internal gateway | Data on node-local disk, nightly copy to NAS | Hours |
 | Tailscale subnet router and exit node | Remote admin access, travel VPN | Admin, household | Tailnet | None | Hours |
 | Cloudflare tunnel | Public exposure | Remote users | Internet | None | Hours |
 
@@ -134,7 +135,7 @@ Described by role. Concrete names, IPs and versions live in
 | ID | Requirement | Verify | Status |
 |----|-------------|--------|--------|
 | SEC-1 | No inbound ports are open on the home router; public services are reachable only through the tunnel. | External port scan of the home IP shows nothing open. | met |
-| SEC-2 | Internal web UIs require SSO, except apps with their own login (Plex, Seerr). | Each internal hostname redirects to SSO or its own login. | met |
+| SEC-2 | Internal web UIs require SSO, except apps with their own login (Plex, Seerr, Uptime Kuma). | Each internal hostname redirects to SSO or its own login. | met |
 | SEC-3 | OIDC clients verify the identity provider's TLS certificate. | No skip-verify flags in the repo. | planned |
 | SEC-4 | Secrets exist in Git only as SOPS ciphertext. Decrypted secrets and etcd snapshots are never stored in the working tree. | Gitignore covers snapshot files and common decrypted-output names (decrypt outside the repo, e.g. `/tmp`); no plaintext secrets in history. | partial |
 | SEC-5 | In-cluster components get least-privilege access. Only components whose job requires it can read Secrets cluster-wide. | RBAC review of monitoring and logging components. | planned |
