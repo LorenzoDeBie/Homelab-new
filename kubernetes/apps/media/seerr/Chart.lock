@@ -1,6 +1,6 @@
 dependencies:
 - name: seerr-chart
   repository: oci://ghcr.io/seerr-team/seerr
-  version: 3.9.1
-digest: sha256:26a523e99f2a900535f61800ff61cd1ed4b5276ed7ee2823fa529ee22c0b78e8
-generated: "2026-08-14T23:26:32.436957029Z"
+  version: 3.11.1
+digest: sha256:2ca3885547f82c3ceb75bab15084a1bbd6b8f8bbfe218593d2037d306e90af4f
+generated: "2026-12-29T16:24:26.832954789Z"
