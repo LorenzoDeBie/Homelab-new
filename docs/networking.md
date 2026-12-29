@@ -611,13 +611,16 @@ The service will be accessible at `my-service.tailnet-name.ts.net`.
 
 ### Subnet Router Configuration
 
-The Tailscale Operator deploys a Connector that acts as a subnet router, advertising
-the homelab networks to your Tailnet. It's also an exit node. The settings are in
-`kubernetes/core/tailscale-operator/templates/connector.yaml`.
+Two things run in the `tailscale` namespace, both set up in
+`kubernetes/core/tailscale-operator/templates/`:
 
-It runs as two replicas on different nodes. When one goes offline, Tailscale switches the subnet
-routes to the other, which takes about 15 seconds. Tailscale doesn't document the same for an exit node
-picked by hand: if yours goes offline, pick the other one in the client.
+- **Subnet router** (`subnet-router.yaml`): advertises the homelab networks to your Tailnet. It's a
+  DaemonSet, so it runs on every node and a drain doesn't evict it. One router carries the traffic. When
+  that one stops, for a reboot or an update, Tailscale moves the routes to another router, and open
+  connections break. It can take 15 seconds or longer before new ones work. The devices are called
+  `homelab-subnet-<node>`, and every restart makes a new one.
+- **Exit node** (`connector.yaml`): two replicas on different nodes. If the one you picked goes offline,
+  pick the other one in the client.
 
 Remote access doesn't work while the whole cluster is down.
 
@@ -658,7 +661,8 @@ Before the subnet router works, you need to configure ACL tags and auto-approver
 }
 ```
 
-   Without the auto-approvers, approve the routes and the exit node by hand for each replica.
+   The auto-approver for the routes is required: every restart of a subnet router makes a new device, so
+   approving by hand doesn't last.
 
 2. (Optional) Configure Tailscale DNS for seamless resolution:
    - Navigate to **DNS** in the admin console
@@ -668,22 +672,22 @@ Before the subnet router works, you need to configure ACL tags and auto-approver
 **Verify Subnet Router:**
 
 ```bash
-# Check Connector status
-kubectl get connector homelab-subnet-router
+# Check the subnet router pods: one on every node
+kubectl get pods -n tailscale -o wide -l app.kubernetes.io/name=subnet-router
 
-# Check the subnet router pods: two, on different nodes
+# Check the exit node pods: two, on different nodes
 kubectl get pods -n tailscale -o wide -l tailscale.com/parent-resource=homelab-subnet-router
 
 # In Tailscale admin console, verify:
-# - Both "homelab-subnet" devices appear in the Machines tab
-# - The subnet routes and the exit node are approved on both
+# - A "homelab-subnet-<node>" device per node, with both subnet routes approved
+# - The exit node is approved on both other "homelab-subnet" devices
 ```
 
 ### Access via Tailscale
 
 1. Connect to Tailscale on your device
 2. Access services via their Tailscale hostname or IP
-3. Alternatively, access via internal Gateway (192.168.30.61) using the subnet router
+3. Alternatively, access via the internal Gateway using the subnet router
 
 ### Verify Tailscale
 

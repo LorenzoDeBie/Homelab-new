@@ -125,8 +125,11 @@ This is the normal way to change or upgrade the cluster:
 If it stops, look at "When an apply fails" first. Then use **Re-run failed jobs**: finished nodes are
 skipped. It won't start while the cluster is unhealthy, and a node that stayed cordoned counts as that.
 
-It reaches the nodes through the subnet router in the cluster. If that's down, do it by hand with the
-commands below.
+It reaches the nodes through the subnet router in the cluster. That runs on every node and isn't
+drained, so the connection survives a drain. A reboot can break it. The workflow makes the runner notice
+that quickly, so that the provider reconnects. Don't start an apply while Renovate merges updates (the
+schedule is in `renovate.json5`): a Tailscale update restarts the router. If the subnet router is down, do
+it by hand on the LAN, with the commands below.
 
 ## Change the config
 
