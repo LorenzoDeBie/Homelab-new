@@ -176,9 +176,11 @@ configs:
     server.insecure: true  # TLS terminated at Gateway
 
 repoServer:
-  env:
-    - name: SOPS_AGE_KEY_FILE
-      value: /home/argocd/.config/sops/age/keys.txt
+  extraContainers:
+    - name: sops-plugin
+      env:
+        - name: SOPS_AGE_KEY_FILE
+          value: /home/argocd/.config/sops/age/keys.txt
 ```
 
 ### Cilium Configuration

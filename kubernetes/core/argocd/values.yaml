@@ -97,9 +97,8 @@ argo-cd:
           name: argocd-cmp-cm
       - name: cmp-tmp
         emptyDir: {}
+    # The age key is only mounted in the sops-plugin container below, which decrypts
     volumeMounts:
-      - name: sops-age
-        mountPath: /home/argocd/.config/sops/age
       - name: custom-tools
         mountPath: /usr/local/bin/sops
         subPath: sops
@@ -112,7 +111,10 @@ argo-cd:
           - sh
           - -c
           - |
+            set -e
             wget -qO /custom-tools/sops https://github.com/getsops/sops/releases/download/v3.11.0/sops-v3.11.0.linux.amd64
+            # From the release's checksums.txt. Update it together with the version.
+            echo "775f1384d55decfad228e7196a3f683791914f92a473f78fc47700531c29dfef  /custom-tools/sops" | sha256sum -c -
             chmod +x /custom-tools/sops
         volumeMounts:
           - name: custom-tools
@@ -152,10 +154,6 @@ argo-cd:
           - name: custom-tools
             mountPath: /usr/local/bin/sops
             subPath: sops
-    
-    env:
-      - name: SOPS_AGE_KEY_FILE
-        value: /home/argocd/.config/sops/age/keys.txt
 
   server:
     # Metrics for Prometheus

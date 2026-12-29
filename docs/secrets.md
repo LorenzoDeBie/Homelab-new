@@ -200,8 +200,8 @@ ArgoCD is configured to automatically decrypt SOPS files during sync.
 
 The ArgoCD repo-server is configured with:
 
-1. **SOPS binary installed** (via init container)
-2. **Age key mounted** (from `sops-age` secret)
+1. **SOPS binary installed** (via init container, which checks its checksum)
+2. **Age key mounted** (from `sops-age` secret, only in the `sops-plugin` container)
 3. **Config Management Plugin** (detects `.sops.yaml` files)
 
 From `kubernetes/bootstrap/argocd/values.yaml`:
@@ -226,12 +226,14 @@ repoServer:
     - name: sops-age
       secret:
         secretName: sops-age
-  volumeMounts:
-    - name: sops-age
-      mountPath: /home/argocd/.config/sops/age
-  env:
-    - name: SOPS_AGE_KEY_FILE
-      value: /home/argocd/.config/sops/age/keys.txt
+  extraContainers:
+    - name: sops-plugin
+      env:
+        - name: SOPS_AGE_KEY_FILE
+          value: /home/argocd/.config/sops/age/keys.txt
+      volumeMounts:
+        - name: sops-age
+          mountPath: /home/argocd/.config/sops/age
 ```
 
 ### Creating the ArgoCD Secret
@@ -251,7 +253,7 @@ kubectl create secret generic sops-age \
 kubectl logs -n argocd -l app.kubernetes.io/name=argocd-repo-server
 
 # Check if secret is mounted
-kubectl exec -n argocd -it deploy/argocd-repo-server -- \
+kubectl exec -n argocd -it deploy/argocd-repo-server -c sops-plugin -- \
   ls -la /home/argocd/.config/sops/age/
 ```
 
@@ -485,7 +487,7 @@ export SOPS_AGE_KEY_FILE=/path/to/age.key
 kubectl logs -n argocd -l app.kubernetes.io/name=argocd-repo-server -f
 
 # Check if secret is mounted
-kubectl exec -n argocd -it deploy/argocd-repo-server -- \
+kubectl exec -n argocd -it deploy/argocd-repo-server -c sops-plugin -- \
   cat /home/argocd/.config/sops/age/keys.txt
 ```
 

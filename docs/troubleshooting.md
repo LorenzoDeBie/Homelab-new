@@ -439,7 +439,7 @@ kubectl logs -n argocd -l app.kubernetes.io/name=argocd-repo-server
 kubectl get secret sops-age -n argocd
 
 # Check secret is mounted
-kubectl exec -n argocd deploy/argocd-repo-server -- \
+kubectl exec -n argocd deploy/argocd-repo-server -c sops-plugin -- \
   ls -la /home/argocd/.config/sops/age/
 ```
 
