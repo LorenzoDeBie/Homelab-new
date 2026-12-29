@@ -6,7 +6,7 @@ cluster_name = "homelab"
 
 # The version of the machine config, not of the nodes. See "Config version" in
 # talos/UPGRADE.md before you raise it.
-talos_version = "v1.13"
+talos_version = "v1.14"
 
 # Upgrade either Kubernetes or Talos (image_version below), one minor version at a time.
 kubernetes_version = "v1.35.2"

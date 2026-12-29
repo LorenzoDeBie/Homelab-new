@@ -44,5 +44,5 @@ variable "nodes" {
 
 variable "talos_version" {
   type        = string
-  description = "Version of the machine config, as a Talos minor. Not the version the nodes run: that's image_version. Newer Talos accepts older configs. From v1.14 on, most settings move to documents of their own, and the patches must move with it."
+  description = "Version of the machine config, as a Talos minor. Not the version the nodes run: that's image_version. Newer Talos accepts older configs."
 }

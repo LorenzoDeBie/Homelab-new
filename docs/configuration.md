@@ -154,10 +154,9 @@ Terraform (`terraform/talos/`) builds the machine configs and applies them. The 
 
 | Patch | Purpose |
 |-------|---------|
-| `cluster.network.cni.name: none` | Disable default CNI (using Cilium) |
-| `cluster.proxy.disabled: true` | Disable kube-proxy (Cilium replaces it) |
-| `machine.network.nameservers` | Set DNS to Pi-hole |
-| `machine.kubelet.extraMounts` | Mount `/var/mnt` for NFS |
+| `KubeFlannelCNIConfig`, deleted | Disable default CNI (using Cilium) |
+| `KubeProxyConfig`: `enabled: false` | Disable kube-proxy (Cilium replaces it) |
+| `ResolverConfig`: `nameservers` | Set DNS to Pi-hole |
 
 ## Kubernetes Configuration
 

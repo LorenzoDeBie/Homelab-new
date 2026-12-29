@@ -7,13 +7,13 @@ locals {
   node_patches = {
     for name, node in var.nodes : name => [
       yamlencode({
-        machine = {
-          certSANs = local.cert_sans
-          install = {
-            disk  = "/dev/sda"
-            image = local.images[name]
-          }
-        }
+        machine = { certSANs = local.cert_sans }
+      }),
+      yamlencode({
+        apiVersion   = "v1alpha1"
+        kind         = "UnattendedInstallConfig"
+        installer    = { image = local.images[name] }
+        provisioning = { diskSelector = { match = "disk.dev_path == \"/dev/sda\"" } }
       }),
       yamlencode({
         apiVersion = "v1alpha1"
@@ -37,9 +37,15 @@ locals {
     for name, node in var.nodes : name => [
       file("${local.patches_dir}/controlplane.yaml"),
       yamlencode({
-        cluster = { apiServer = { certSANs = local.cert_sans } }
-        # Use only the node's own address as the kubelet's node IP
-        machine = { kubelet = { nodeIP = { validSubnets = ["${node.address}/32"] } } }
+        apiVersion    = "v1alpha1"
+        kind          = "KubeAPIServerConfig"
+        certExtraSANs = local.cert_sans
+      }),
+      # Use only the node's own address as the kubelet's node IP
+      yamlencode({
+        apiVersion = "v1alpha1"
+        kind       = "KubeNodeConfig"
+        nodeIP     = { validSubnets = ["${node.address}/32"] }
       }),
     ] if node.role == "controlplane"
   }
