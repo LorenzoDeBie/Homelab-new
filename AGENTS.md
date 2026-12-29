@@ -90,8 +90,7 @@ wins. Fix the docs if you're touching that area anyway.
   that node, with a nightly copy to NFS. Don't move it or change its storage casually.
 - **Cilium and Gateway API CRD versions are coupled.** Bump the CRDs in `core/gateway-api`
   when Cilium needs a newer version (see commit `605eded`).
-- **Renovate automerges minor and patch updates straight to `main`** with no CI. A bad chart
-  update deploys itself. Watch for this when you debug a sudden breakage.
+- **Renovate updates are merged by hand.** No CI checks the charts, and a merge deploys them.
 - **There is one control plane** (no VIP). A restart of that VM takes the API server down.
 
 ## Before you open a PR

@@ -8,32 +8,13 @@
     'before 6am on Saturday',
   ],
   timezone: 'Europe/Brussels',
+  // A merge to main is a production deploy, so every update is merged by hand.
+  automerge: false,
   packageRules: [
-    {
-      // A digest update on a version tag is a rebuild of that same version.
-      matchUpdateTypes: [
-        'minor',
-        'patch',
-        'digest',
-      ],
-      automerge: true,
-      automergeType: 'pr',
-      platformAutomerge: true,
-    },
-    {
-      // On a floating tag a digest update can be any upgrade, majors included.
-      // Pin images to a version tag instead of using these.
-      matchDatasources: [
-        'docker',
-      ],
-      matchCurrentValue: '/^(latest|stable|main|master|edge|nightly|release)$/',
-      automerge: false,
-    },
     {
       matchUpdateTypes: [
         'major',
       ],
-      automerge: false,
       labels: [
         'major-update',
       ],
@@ -75,7 +56,6 @@
         'kubernetes/kubernetes',
       ],
       separateMultipleMinor: true,
-      automerge: false,
       labels: [
         'infrastructure',
         'talos',
@@ -87,7 +67,6 @@
         'github-actions',
       ],
       pinDigests: true,
-      automerge: false,
     },
     {
       // Must follow the Talos version in prod.tfvars and the etcd minor Talos ships: bump by hand.
@@ -95,7 +74,6 @@
         'ghcr.io/siderolabs/talosctl',
         'gcr.io/etcd-development/etcd',
       ],
-      automerge: false,
       labels: [
         'infrastructure',
         'talos',
@@ -146,5 +124,4 @@
       datasourceTemplate: 'github-releases',
     },
   ],
-  ignoreTests: true
 }
