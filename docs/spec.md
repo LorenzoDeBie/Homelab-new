@@ -124,7 +124,7 @@ Described by role. Concrete names, IPs and versions live in
 |----|-------------|--------|--------|
 | CHG-1 | Every PR to `main` runs automated checks: Helm render, Kubernetes schema validation, Talos config generation, Terraform validation. | CI runs on a test PR. | planned |
 | CHG-2 | `main` is protected. Changes land through PRs with green checks. | Direct push is rejected. | planned |
-| CHG-3 | Renovate automerges only low-risk updates, after CI passes. Core platform components (CNI, Gateway API, ArgoCD, cert-manager, Talos) need a manual merge. | Renovate config review; a core update opens a PR without merging. | planned |
+| CHG-3 | Updates need no regular work from the admin. Renovate automerges minor, patch and digest updates, core components included, once the release is 7 days old and CI passes. Major updates, Talos and Kubernetes need a manual merge. | Renovate config review; a new release is merged by Renovate, and not before it is 7 days old. | met |
 | CHG-4 | Every chart and image version is pinned. No `latest` or `*`. | Search the repo for unpinned versions. | partial |
 | CHG-5 | The Talos upgrade runbook keeps each node's system extensions. | After an upgrade, the extensions are still listed on each node. | planned |
 | CHG-6 | VM definitions, including start-at-boot and boot order, are managed in Terraform. | `terraform plan` shows no drift after a UI change is reverted. | met |

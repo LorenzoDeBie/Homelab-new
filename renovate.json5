@@ -8,6 +8,13 @@
     'before 6am on Saturday',
   ],
   timezone: 'Europe/Brussels',
+  // Renovate only gets release dates for images on Docker Hub, and the delay below needs
+  // them. These are the same images there. This only changes where Renovate looks: the
+  // cluster still pulls from the registry in the values.
+  registryAliases: {
+    'lscr.io/linuxserver': 'docker.io/linuxserver',
+    'ghcr.io/gethomepage': 'docker.io/gethomepage',
+  },
   packageRules: [
     {
       // A digest update on a version tag is a rebuild of that same version.
@@ -18,7 +25,18 @@
       ],
       automerge: true,
       automergeType: 'pr',
-      platformAutomerge: true,
+      // Renovate merges by itself once the checks pass. GitHub's own automerge would only
+      // wait for them if main had required checks.
+      platformAutomerge: false,
+      // Gives others time to find a bad or malicious release before it's deployed here.
+      minimumReleaseAge: '7 days',
+    },
+    {
+      // This registry has no release dates, so the delay would hold the updates forever.
+      matchPackageNames: [
+        'ghcr.io/seerr-team/seerr/seerr-chart',
+      ],
+      minimumReleaseAge: null,
     },
     {
       // On a floating tag a digest update can be any upgrade, majors included.
@@ -48,7 +66,7 @@
       // Tags look like 1.43.5.11079-b3b13e506-ls333. The commit hash in the
       // middle stops the default docker versioning from comparing them.
       matchPackageNames: [
-        'lscr.io/linuxserver/plex',
+        '/linuxserver/plex$/',
       ],
       versioning: 'regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)\\.(?<build>\\d+)-[0-9a-f]+-ls(?<revision>\\d+)$',
     },
@@ -96,6 +114,7 @@
         'gcr.io/etcd-development/etcd',
       ],
       automerge: false,
+      minimumReleaseAge: null, // no release dates here either
       labels: [
         'infrastructure',
         'talos',
@@ -146,5 +165,4 @@
       datasourceTemplate: 'github-releases',
     },
   ],
-  ignoreTests: true
 }
