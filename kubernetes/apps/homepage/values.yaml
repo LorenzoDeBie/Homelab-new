@@ -1,4 +1,8 @@
 app-template:
+  defaultPodOptions:
+    # The Kubernetes widget reads the cluster through this token
+    automountServiceAccountToken: true
+
   controllers:
     homepage:
       serviceAccount:
