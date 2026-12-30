@@ -1,0 +1,11 @@
+apiVersion: v2
+name: gatus-malo
+description: Gatus for Malo - the checks come from a separate repo
+type: application
+version: 1.0.0
+appVersion: "latest"
+
+dependencies:
+  - name: gatus
+    version: 1.5.0
+    repository: https://twin.github.io/helm-charts

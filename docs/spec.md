@@ -87,6 +87,7 @@ Described by role. Concrete names, IPs and versions live in
 | ArgoCD | GitOps delivery | Admin | Internal gateway, OIDC | Rebuilt from Git | Hours |
 | Prometheus, Grafana, Loki, Alertmanager | Monitoring and alerting | Admin | Internal gateway, OIDC | Rebuildable | Hours, if OBS-1 covers the gap |
 | Gatus | Uptime checks with alerts | Admin | Internal gateway + SSO | Checks in Git; history on node-local disk, not backed up | Hours |
+| Gatus for Malo | Separate instance for Malo's website checks | Admin | Internal gateway + SSO | Checks in Malo's private repo; history on node-local disk, not backed up | Hours |
 | Uptime Kuma | Website checks with alerts | Admin | Internal gateway | Data on node-local disk, nightly copy to NAS | Hours |
 | Tailscale subnet router and exit node | Remote admin access, travel VPN | Admin, household | Tailnet | None | Hours |
 | Cloudflare tunnel | Public exposure | Remote users | Internet | None | Hours |
