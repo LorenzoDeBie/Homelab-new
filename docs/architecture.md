@@ -352,26 +352,21 @@ ArgoCD sync waves control deployment order:
 ### Secret Management Flow
 
 ```
-Developer                    Git Repository               ArgoCD
-    |                             |                          |
-    | 1. Create secret.sops.yaml  |                          |
-    |----------->                 |                          |
-    |                             |                          |
-    | 2. sops --encrypt           |                          |
-    |----------->                 |                          |
-    |                             |                          |
-    | 3. git push                 |                          |
-    |---------------------------->|                          |
-    |                             |                          |
-    |                             | 4. Sync                  |
-    |                             |------------------------->|
-    |                             |                          |
-    |                             |      5. SOPS decrypt     |
-    |                             |      (using age key)     |
-    |                             |                          |
-    |                             | 6. Apply plain Secret    |
-    |                             |<-------------------------|
+1Password                 1Password operator               Kubernetes
+    |                             |                             |
+    |                             | 1. OnePasswordItem          |
+    |                             |    from Git, via ArgoCD     |
+    |                             |<----------------------------|
+    | 2. Read the item            |                             |
+    |<----------------------------|                             |
+    |                             | 3. Create the Secret        |
+    |                             |---------------------------->|
+    | 4. Check for changes        |                             |
+    |    every hour               |                             |
+    |<----------------------------|                             |
 ```
+
+See [Secrets](secrets.md).
 
 ## Access Patterns
 
@@ -418,7 +413,7 @@ Layer 3: Authentication (Authentik SSO)
     |
 Layer 4: Authorization (Kubernetes RBAC)
     |
-Layer 5: Encryption (TLS everywhere, SOPS for secrets)
+Layer 5: Encryption (TLS everywhere, secrets in 1Password)
 ```
 
 ### Key Security Features
@@ -431,11 +426,11 @@ Layer 5: Encryption (TLS everywhere, SOPS for secrets)
 | Tailscale | Device authentication, ACLs |
 | Authentik | SSO, MFA, audit logging |
 | cert-manager | Automated TLS, short-lived certs |
-| SOPS | Encrypted secrets in Git |
+| 1Password | Secrets stay out of Git |
 
 ### Secret Protection
 
-1. **At Rest**: Encrypted with SOPS (age) in Git
+1. **At Rest**: In 1Password, not in Git
 2. **In Transit**: TLS for all communications
 3. **In Use**: Kubernetes Secrets with RBAC
 

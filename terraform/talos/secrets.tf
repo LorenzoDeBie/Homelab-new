@@ -1,6 +1,6 @@
 # The cluster's keys and tokens. They are kept in the Terraform state, so whoever can
-# read the state controls the cluster. talos/talsecret.sops.yaml is the backup, and
-# what they are imported from. See talos/UPGRADE.md.
+# read the state controls the cluster. The 1Password document talos-secrets is the
+# backup, and what they are imported from. See talos/UPGRADE.md.
 #
 # talos_version is left out on purpose: lowering it would replace the secrets.
 resource "talos_machine_secrets" "homelab" {

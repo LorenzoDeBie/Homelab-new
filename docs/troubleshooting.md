@@ -425,35 +425,7 @@ kubectl logs -n argocd -l app.kubernetes.io/name=argocd-application-controller
 
 1. **Invalid Manifest**: Syntax error in YAML
 2. **Missing CRD**: CRD not installed yet
-3. **SOPS Decryption Failed**: See below
-
-### SOPS Decryption Failed
-
-**Symptoms**: ArgoCD cannot decrypt secrets
-
-```bash
-# Check repo-server logs
-kubectl logs -n argocd -l app.kubernetes.io/name=argocd-repo-server
-
-# Verify SOPS secret exists
-kubectl get secret sops-age -n argocd
-
-# Check secret is mounted
-kubectl exec -n argocd deploy/argocd-repo-server -- \
-  ls -la /home/argocd/.config/sops/age/
-```
-
-**Solution**:
-```bash
-# Recreate SOPS secret
-kubectl delete secret sops-age -n argocd
-kubectl create secret generic sops-age \
-  --namespace argocd \
-  --from-file=keys.txt=age.key
-
-# Restart repo-server
-kubectl rollout restart deployment argocd-repo-server -n argocd
-```
+3. **1Password item not ready**: See "Troubleshooting" in [Secrets](secrets.md)
 
 ### ArgoCD Cannot Access Git Repository
 

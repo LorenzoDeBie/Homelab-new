@@ -25,21 +25,21 @@ target state, with requirement IDs and current status, is in `docs/spec.md`.
    covers `kubectl apply/edit/delete/patch`, `talosctl apply/upgrade/reset`, ArgoCD syncs,
    Terraform `apply`, and any write to Cloudflare or GitHub. Reading is fine. Changes go
    through Git and ArgoCD.
-2. **Never print secret values.** Don't run `sops -d` to stdout, `kubectl get secret -o yaml`, or
-   `cat` on Talos configs, and don't dump the state or a saved plan of `terraform/talos/`: both hold
-   the cluster's keys. If you need to check a secret, check which keys it has, not their
-   values.
+2. **Never print secret values.** Don't run `op read`, `op item get` or `op document get` to stdout,
+   `kubectl get secret -o yaml`, or `cat` on Talos configs, and don't dump the state or a saved plan
+   of `terraform/talos/`: both hold the cluster's keys. If you need to check a secret, check which
+   keys it has, not their values.
 3. **Never modify or commit** `age.key`, `*.age`, `talos/clusterconfig/`, `/talos/talsecret.yaml`,
    `*.tfstate`, `*.tfvars` (except `terraform/*/prod.tfvars`, which describe the cluster and the VMs
    and must never hold a secret), `*.tfplan`, etcd snapshots (`*.snapshot`,
-   `snapshot.db`, `etcd-*.db`), decrypted
-   SOPS output (`*.dec`, `*.decrypted`, `*.plain`, `*.unencrypted`, alone or before another
+   `snapshot.db`, `etcd-*.db`), plain-text
+   secrets (`*.dec`, `*.decrypted`, `*.plain`, `*.unencrypted`, alone or before another
    extension; `secret.yaml`, `secrets.yaml`) or generated `kubeconfig`/`*.kubeconfig`/`talosconfig`
    and `/controlplane.yaml`, `/worker.yaml`, `/talos/controlplane.yaml`, `/talos/worker.yaml`.
-   `.gitignore` covers all of these. Write decrypted output outside the repo (for example `/tmp`);
+   `.gitignore` covers all of these. Write secrets outside the repo (for example `/tmp`);
    no pattern can catch an arbitrary name.
-4. **Secrets are SOPS-encrypted only** (`*.sops.yaml`; rules in `.sops.yaml`). Encrypt before
-   `git add`, then check with `git diff --cached` that only ciphertext is staged.
+4. **Secrets live in 1Password only.** Never commit one, not even encrypted. Git only holds the vault
+   and item IDs, in `OnePasswordItem` files. See `docs/secrets.md`.
 5. **Keep private information out of the repo, PRs and issues:** names of people, household
    details, account or bucket names (except the bucket in
    `terraform/*/prod.backend`), and step-by-step write-ups of security weaknesses. Describe
@@ -60,6 +60,7 @@ docs.
 | Public hostnames (tunnel) | `kubernetes/core/cloudflared/application.yaml` |
 | Internal hostnames | `templates/httproute.yaml` per app, on `*.int.<domain>` via `internal-gateway` |
 | Storage classes | `kubernetes/core/nfs-csi/templates/storage.yaml` (`nfs-config`, `nfs-media`), `local-path` |
+| Secrets | 1Password; `docs/secrets.md` lists the items |
 | Dependency updates | `renovate.json5` |
 
 `README.md`, `docs/` and `plans/` are partly out of date: some still say
@@ -74,9 +75,9 @@ wins. Fix the docs if you're touching that area anyway.
 - **One directory per app:** an umbrella `Chart.yaml` (upstream chart as a dependency),
   `values.yaml`, `templates/` for local manifests, and `application.yaml`. Copy the layout of
   an existing app such as `apps/media/radarr`.
-- **Secrets:** one `secrets-application.yaml` per encrypted file, using the `sops-file` ArgoCD
-  plugin with `FILE=<name>.sops.yaml`. Give it a lower sync-wave than the main app.
-- **`.helmignore`** must exclude `application.yaml`, `*-application.yaml` and `*.sops.yaml`.
+- **Secrets:** a `OnePasswordItem` in the app's `templates/`, with a lower sync-wave than the app. The
+  1Password operator creates the Secret. The one Secret made by hand is the operator's token.
+- **`.helmignore`** must exclude `application.yaml` and `*-application.yaml`.
   Otherwise the umbrella chart renders them as part of the app.
 - **Ingress:** Cilium Gateway API. The *arr apps route through `authentik-server` for
   forward-auth, not straight to the app.

@@ -1,0 +1,6 @@
+dependencies:
+- name: intel-device-plugins-gpu
+  repository: https://intel.github.io/helm-charts
+  version: 0.37.3
+digest: sha256:44f899ae5a6518156856ac7638ef149800c5688e95b9975b16b8a4b3c39ff4a5
+generated: "2026-12-30T12:52:32.640857+01:00"

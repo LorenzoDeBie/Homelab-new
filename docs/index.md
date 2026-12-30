@@ -29,7 +29,7 @@ This documentation covers the complete setup and operation of a single-node Kube
 |  |  |                                    v                                       |
 |  |  |  +------------------+    +------------------+    +------------------+      |
 |  |  |  |     Cilium       |    |     ArgoCD       |    |  cert-manager    |      |
-|  |  |  | (CNI + Gateway)  |    | (GitOps + SOPS)  |    | (TLS Certs)      |      |
+|  |  |  | (CNI + Gateway)  |    |    (GitOps)      |    | (TLS Certs)      |      |
 |  |  |  +------------------+    +------------------+    +------------------+      |
 |  |  |                                                                            |
 |  |  |  +------------------+    +------------------+    +------------------+      |
@@ -79,7 +79,7 @@ This documentation covers the complete setup and operation of a single-node Kube
 | [Installation](installation.md) | Step-by-step installation guide |
 | [Architecture](architecture.md) | Detailed architecture documentation |
 | [Configuration](configuration.md) | Configuration reference and customization |
-| [Secrets](secrets.md) | SOPS encryption and secret management |
+| [Secrets](secrets.md) | Secrets in 1Password, and how they reach the cluster |
 | [Networking](networking.md) | Network configuration deep dive |
 | [Storage](storage.md) | NFS storage setup and management |
 | [Applications](applications.md) | Application-specific documentation |
@@ -130,8 +130,7 @@ homelab-new/
 │   └── UPGRADE.md              # Config changes and upgrades
 ├── kubernetes/
 │   ├── bootstrap/
-│   │   ├── argocd/             # ArgoCD bootstrap configuration
-│   │   └── sops/               # SOPS setup documentation
+│   │   └── argocd/             # ArgoCD bootstrap configuration
 │   ├── core/                   # Core infrastructure
 │   │   ├── argocd-apps.yaml    # Root App-of-Apps
 │   │   ├── cilium/             # CNI and networking
@@ -145,7 +144,6 @@ homelab-new/
 │   │   └── media/              # Media applications
 │   └── observability/          # Monitoring stack
 ├── docs/                       # This documentation
-├── .sops.yaml                  # SOPS configuration
 └── README.md                   # Project overview
 ```
 
@@ -157,5 +155,5 @@ This homelab follows several key design principles:
 2. **Immutable Infrastructure**: Talos Linux provides an immutable, API-driven operating system
 3. **Zero-Trust Access**: Public services use Cloudflare Tunnel; private services require Tailscale authentication
 4. **Declarative Configuration**: Everything is defined in YAML manifests
-5. **Secrets Encryption**: All secrets are encrypted with SOPS+age before committing to Git
+5. **No Secrets in Git**: All secrets are in 1Password; an operator creates the Kubernetes Secrets
 6. **Single Source of Truth**: The Git repository is the authoritative source for cluster state

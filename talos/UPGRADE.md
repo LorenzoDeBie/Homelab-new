@@ -14,7 +14,7 @@ both, from `terraform/talos/`.
 | `terraform/talos/secrets.tf` | The cluster's keys and tokens, kept in the state |
 | `talos/patches/` | Machine config settings: `all.yaml`, `controlplane.yaml`, and extras per node |
 | `talos/schematics/` | System extensions per kind of node |
-| `talos/talsecret.sops.yaml` | Backup of those keys and tokens, encrypted with SOPS |
+| `talos-secrets`, a document in 1Password | Backup of those keys and tokens |
 
 Things to know:
 
@@ -47,14 +47,14 @@ terraform init -backend-config=prod.backend
 
 That file and the credentials for the state are described in [terraform/README.md](../terraform/README.md).
 
-The checks below also use `talosctl`, which needs a client config. To make one, you also need `sops`
-and the age key. From the repo root:
+The checks below also use `talosctl`, which needs a client config. To make one, you also need the
+1Password CLI (`op`). From the repo root:
 
 ```bash
-export SOPS_AGE_KEY_FILE=$PWD/age.key
 mkdir -p -m 700 talos/clusterconfig
-sops exec-file talos/talsecret.sops.yaml 'talosctl gen config homelab https://<control plane address>:6443 \
-  --with-secrets {} --output-types talosconfig --output talos/clusterconfig/talosconfig --force'
+talosctl gen config homelab https://<control plane address>:6443 \
+  --with-secrets <(op document get talos-secrets) \
+  --output-types talosconfig --output talos/clusterconfig/talosconfig --force
 export TALOSCONFIG=$PWD/talos/clusterconfig/talosconfig
 talosctl config endpoint <control plane address>
 ```
@@ -104,11 +104,11 @@ If you ever lose the state, repeat these steps.
 
 ## Restore the secrets
 
-This puts the existing keys and tokens from the encrypted backup into the state. It doesn't contact
-the cluster. From `terraform/talos/`, with `SOPS_AGE_KEY_FILE` set:
+This puts the existing keys and tokens from the backup in 1Password into the state. It doesn't contact
+the cluster. From `terraform/talos/`:
 
 ```bash
-sops exec-file ../../talos/talsecret.sops.yaml 'terraform import -var-file=prod.tfvars talos_machine_secrets.homelab {}'
+terraform import -var-file=prod.tfvars talos_machine_secrets.homelab <(op document get talos-secrets)
 terraform plan -var-file=prod.tfvars
 ```
 

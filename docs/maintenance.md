@@ -125,8 +125,8 @@ git push
 
 | Data | Location | Method | Frequency |
 |------|----------|--------|-----------|
-| SOPS age key | `age.key` | Manual, offline | Once, then secure storage |
-| Talos config and secrets | `talos/` (secrets encrypted with SOPS) | Git | On change |
+| Secrets, including the Talos keys | 1Password | 1Password itself | Continuous |
+| Talos config | `talos/`, `terraform/talos/` | Git | On change |
 | Git repository | GitHub/GitLab | Git hosting | Continuous |
 | Application configs | TrueNAS `/k8s-config` | ZFS snapshots | Daily |
 | Media | TrueNAS `/media` | ZFS snapshots | Daily/Weekly |
@@ -173,20 +173,10 @@ Configure automatic snapshots:
    - `/mnt/pool/media` - Weekly, keep 4
    - `/mnt/pool/k8s-config` - Daily, keep 14
 
-### Critical Backup: age.key
+### Critical: access to 1Password
 
-**This is the most critical backup item!**
-
-Without `age.key`, you cannot:
-- Decrypt any secrets in the repository
-- Add new secrets
-- Restore the cluster fully
-
-Backup locations:
-1. Password manager (1Password, Bitwarden)
-2. Encrypted USB drive in safe location
-3. Printed paper copy in secure location
-4. Separate cloud storage (encrypted)
+All secrets are in 1Password, including the Talos keys that a rebuild needs. Keep the 1Password Emergency
+Kit somewhere you can reach it without the homelab and without your usual devices.
 
 ## Disaster Recovery
 
@@ -253,25 +243,14 @@ kubectl get pods -A
 
 1. **Provision new infrastructure** (Terraform)
 2. **Install Talos and bootstrap Kubernetes** (`terraform/talos/`)
-3. **Install ArgoCD and apply apps**
-4. **Restore NFS data from TrueNAS backups**
-5. **Recreate SOPS secret from backed-up age.key**
+3. **Create the token Secret of the 1Password operator**: see [Secrets](secrets.md)
+4. **Install ArgoCD and apply apps**
+5. **Restore NFS data from TrueNAS backups**
 
-### Scenario 5: Lost age.key
+### Scenario 5: No access to 1Password
 
-**This is the worst-case scenario.**
-
-If age.key is truly lost:
-- All encrypted secrets are unrecoverable
-- You must regenerate all secrets manually:
-  - Cloudflare API token
-  - Tailscale OAuth
-  - Authentik secrets
-  - Grafana password
-  - Cloudflare Tunnel credentials
-- Create new age.key and re-encrypt everything
-
-**Prevention**: Multiple secure backups of age.key!
+The cluster keeps running with the Secrets it has. Sign in with the Emergency Kit. If 1Password is truly
+lost, recreate every secret at its source: see the list in [Secrets](secrets.md).
 
 ## Certificate Management
 
@@ -379,14 +358,7 @@ Periodically rotate sensitive credentials:
 
 1. **Generate new secret value**
 2. **Update in source system** (Cloudflare, Tailscale, etc.)
-3. **Update SOPS file**:
-   ```bash
-   sops kubernetes/core/component/secret.sops.yaml
-   # Edit value
-   # Save (auto-encrypts)
-   ```
-4. **Commit and push**
-5. **ArgoCD applies new secret**
+3. **Change it in 1Password and restart the app**: see "Change a secret" in [Secrets](secrets.md)
 
 ### Security Updates
 

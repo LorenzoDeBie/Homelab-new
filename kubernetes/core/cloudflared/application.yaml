@@ -21,7 +21,7 @@ spec:
           # Note: tunnelName is used by the chart to set the 'tunnel' config value
           tunnelName: f725ee00-7559-4fa2-ad97-cf4044b3770b
           
-          # Tunnel credentials from SOPS-encrypted secret
+          # Tunnel credentials, from the 1Password item in onepassword/
           secretName: cloudflared-credentials
           
           # Ingress rules - route traffic to services
