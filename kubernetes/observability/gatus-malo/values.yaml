@@ -63,4 +63,11 @@ gatus:
           send-on-resolved: true
 
     # The checks are in the Malo repo.
-    endpoints: []
+    endpoints:
+      - name: Test, please ignore
+        url: http://localhost:8080/health
+        interval: 60s
+        conditions:
+          - "[STATUS] == 599"
+        alerts:
+          - type: telegram
