@@ -1,0 +1,14 @@
+apiVersion: v2
+name: grafana-malo
+description: Dashboard and error alerts for Malo - both come from a separate repo
+type: application
+version: 1.0.0
+appVersion: "latest"
+
+dependencies:
+  - name: grafana
+    version: 15.5.5
+    repository: https://grafana-community.github.io/helm-charts
+  - name: cloudflare-tunnel
+    version: 0.3.2
+    repository: https://cloudflare.github.io/helm-charts

@@ -88,6 +88,7 @@ Described by role. Concrete names, IPs and versions live in
 | Prometheus, Grafana, Loki, Alertmanager | Monitoring and alerting | Admin | Internal gateway, OIDC | Rebuildable | Hours, if OBS-1 covers the gap |
 | Gatus | Uptime checks with alerts | Admin | Internal gateway + SSO | Checks in Git; history on node-local disk, not backed up | Hours |
 | Gatus for Malo | Separate instance for Malo's website checks | Admin | Internal gateway + SSO | Checks in Malo's private repo; history on node-local disk, not backed up | Hours |
+| Grafana for Malo | Dashboard and error alerts for Malo's websites | Malo | Own tunnel, Cloudflare Access | Dashboard and alerts in Malo's private repo; no data of its own | Hours |
 | Tailscale subnet router and exit node | Remote admin access, travel VPN | Admin, household | Tailnet | None | Hours |
 | Cloudflare tunnel | Public exposure | Remote users | Internet | None | Hours |
 
