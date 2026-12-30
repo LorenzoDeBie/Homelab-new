@@ -68,6 +68,6 @@ gatus:
         url: http://localhost:8080/health
         interval: 60s
         conditions:
-          - "[STATUS] == 599"
+          - "[STATUS] == 200"
         alerts:
           - type: telegram
