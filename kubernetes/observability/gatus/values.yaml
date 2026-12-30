@@ -54,6 +54,12 @@ gatus:
           success-threshold: 2
           send-on-resolved: true
 
+    # Quiet hours, the same as Alertmanager: checks keep running, but an app only alerts if it is still down at 08:00.
+    maintenance:
+      start: "23:00"
+      duration: 9h
+      timezone: Europe/Brussels
+
     # Apps behind Authentik are checked on their service, because Authentik answers on their
     # hostname even when the app is down.
     endpoints:
