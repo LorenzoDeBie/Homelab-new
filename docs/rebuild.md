@@ -160,8 +160,8 @@ for app in observability/gatus gatus-malo/gatus-malo; do
 done
 ```
 
-**Plex** gets its config back from the nightly copy on the NAS. That copy is the only one, so the backup stays
-off until Plex works again:
+**Plex** gets its config back from the nightly copy on the NAS. The backup overwrites that copy, so it stays off
+until Plex works again:
 
 1. Stop the backup, its running Jobs and Plex. ArgoCD must not undo this, so pause it for the `apps` and `plex`
    apps:
