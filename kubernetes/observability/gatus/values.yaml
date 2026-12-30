@@ -56,6 +56,7 @@ gatus:
 
     # Quiet hours, the same as Alertmanager: checks keep running, but an app only alerts if it is still down at 08:00.
     maintenance:
+      enabled: false
       start: "23:00"
       duration: 9h
       timezone: Europe/Brussels
@@ -119,6 +120,8 @@ gatus:
         headers:
           Host: home.int.lorenzodebie.be
         <<: *defaults
+        conditions:
+          - "[STATUS] == 599"
 
       - name: Plex
         group: Public
