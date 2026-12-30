@@ -21,13 +21,6 @@ nameservers:
   - address: 192.168.30.45
   - address: 192.168.30.5
 ---
-apiVersion: v1alpha1
-kind: KubeletConfig
-extraArgs:
-  # Nothing in the cluster approves the resulting CSRs. See UPGRADE.md,
-  # "Kubelet serving certificates".
-  rotate-server-certificates: "true"
----
 # The first network device, whatever its name. Terraform sets the address per node.
 apiVersion: v1alpha1
 kind: LinkAliasConfig
