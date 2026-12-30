@@ -207,45 +207,13 @@ talosctl --nodes <control-plane-ip> health --wait-timeout 10m
 kubectl get pods -A
 ```
 
-### Scenario 3: Node Corruption (Reinstall Required)
+### Scenario 3: One VM Lost
 
-**Resolution**: Reinstall Talos, restore etcd
-
-1. **Boot from Talos ISO** (via Proxmox)
-
-2. **Apply Configuration**:
-   ```bash
-   # In terraform/talos, see "Add or reinstall a node" in talos/UPGRADE.md
-   terraform apply -var-file=prod.tfvars -replace=talos_machine.<name> -target=talos_machine.<name>
-   ```
-
-3. **Restore etcd** (if backup available):
-   ```bash
-   talosctl --nodes <control-plane-ip> etcd recover \
-     --backup-path=/path/to/etcd-backup.db
-   ```
-
-4. **Or Bootstrap Fresh**:
-   ```bash
-   talosctl --nodes <control-plane-ip> bootstrap
-   ```
-
-5. **Apply ArgoCD Apps**:
-   ```bash
-   kubectl apply -f kubernetes/core/argocd-apps.yaml
-   kubectl apply -f kubernetes/apps/apps.yaml
-   kubectl apply -f kubernetes/observability/observability.yaml
-   ```
+**Resolution**: Follow "Lost only one VM?" in [Rebuild](rebuild.md).
 
 ### Scenario 4: Complete Data Loss
 
-**Resolution**: Full rebuild from Git + backups
-
-1. **Provision new infrastructure** (Terraform)
-2. **Install Talos and bootstrap Kubernetes** (`terraform/talos/`)
-3. **Create the token Secret of the 1Password operator**: see [Secrets](secrets.md)
-4. **Install ArgoCD and apply apps**
-5. **Restore NFS data from TrueNAS backups**
+**Resolution**: Follow [Rebuild](rebuild.md). Restore the NAS from its own backups first.
 
 ### Scenario 5: No access to 1Password
 

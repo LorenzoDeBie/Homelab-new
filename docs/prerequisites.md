@@ -341,4 +341,4 @@ Before proceeding to installation, verify:
 
 ## Next Steps
 
-Once all prerequisites are complete, proceed to [Installation](installation.md).
+Once all prerequisites are complete, follow [Rebuild](rebuild.md).

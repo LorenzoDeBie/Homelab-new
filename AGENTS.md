@@ -62,6 +62,7 @@ docs.
 | Storage classes | `kubernetes/core/nfs-csi/templates/storage.yaml` (`nfs-config`, `nfs-media`), `local-path` |
 | Secrets | 1Password; `docs/secrets.md` lists the items |
 | Dependency updates | `renovate.json5` |
+| How to rebuild the cluster | `docs/rebuild.md` |
 
 `README.md`, `docs/` and `plans/` are partly out of date: some still say
 "single-node" or use the old `192.168.30.x` addresses. If docs and code disagree, the code
