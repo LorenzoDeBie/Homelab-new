@@ -1,9 +1,6 @@
 # Runs in the gatus-malo namespace, so it can use the Telegram secret and the files from the Malo
 # repo that are already there.
 grafana:
-  # Temporary: tests the alert for a stopped Grafana.
-  replicas: 0
-
   # Everything comes from Git, so there's no volume. A restart sends active alerts again.
   persistence:
     enabled: false
