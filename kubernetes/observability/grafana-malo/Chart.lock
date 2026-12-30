@@ -1,0 +1,9 @@
+dependencies:
+- name: grafana
+  repository: https://grafana-community.github.io/helm-charts
+  version: 15.5.5
+- name: cloudflare-tunnel
+  repository: https://cloudflare.github.io/helm-charts
+  version: 0.3.2
+digest: sha256:278f9c4ff66f26a5c7b2ba579d077a9a4c72a8e2f3f7b705d243d622ea80ba31
+generated: "2026-12-30T10:48:20.54994+01:00"

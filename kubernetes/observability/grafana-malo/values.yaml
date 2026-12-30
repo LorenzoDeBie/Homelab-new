@@ -1,0 +1,121 @@
+# Runs in the gatus-malo namespace, so it can use the Telegram secret and the files from the Malo
+# repo that are already there.
+grafana:
+  # Everything comes from Git, so there's no volume. A restart sends active alerts again.
+  persistence:
+    enabled: false
+
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      memory: 768Mi
+
+  # Only used inside the pod, to reload changed alerts.
+  admin:
+    existingSecret: grafana-malo
+    userKey: admin-user
+    passwordKey: admin-password
+
+  envValueFrom:
+    CLOUDFLARE_SQL_URL:
+      secretKeyRef:
+        name: grafana-malo
+        key: cloudflare-sql-url
+    CLOUDFLARE_API_TOKEN:
+      secretKeyRef:
+        name: grafana-malo
+        key: cloudflare-api-token
+    TELEGRAM_BOT_TOKEN:
+      secretKeyRef:
+        name: gatus-malo-telegram
+        key: bot-token
+    TELEGRAM_CHAT_ID:
+      secretKeyRef:
+        name: gatus-malo-telegram
+        key: chat-id
+
+  plugins:
+    - yesoreyeram-infinity-datasource@4.1.9
+
+  grafana.ini:
+    server:
+      root_url: https://monitoring.malo-it.be
+    auth:
+      disable_login_form: true
+    # Cloudflare Access handles the login. Grafana checks its token too, so a mistake in the Access
+    # settings doesn't open the dashboard.
+    auth.jwt:
+      enabled: true
+      header_name: Cf-Access-Jwt-Assertion
+      jwk_set_url: https://malo-it.cloudflareaccess.com/cdn-cgi/access/certs
+      cache_ttl: 60m
+      expect_claims: '{"iss": "https://malo-it.cloudflareaccess.com", "aud": ["165de1eecbd221f4ee50d7b72de3366e52b8280a4de5ca0e7ac31957fe3a2ff1"]}'
+      username_claim: email
+      email_claim: email
+      auto_sign_up: true
+      # Editors can silence alerts and run their own queries, but can't add data sources.
+      role_attribute_path: "'Editor'"
+
+  datasources:
+    datasources.yaml:
+      apiVersion: 1
+      datasources:
+        # The logs of the Workers stay at Cloudflare. Grafana only asks for counts and errors.
+        - name: Cloudflare
+          uid: cloudflare
+          type: yesoreyeram-infinity-datasource
+          url: $CLOUDFLARE_SQL_URL
+          jsonData:
+            auth_method: bearerToken
+            allowedHosts:
+              - https://api.cloudflare.com
+          secureJsonData:
+            bearerToken: $CLOUDFLARE_API_TOKEN
+        - name: Gatus
+          uid: gatus
+          type: yesoreyeram-infinity-datasource
+          url: http://gatus-malo.gatus-malo.svc.cluster.local
+          jsonData:
+            allowedHosts:
+              - http://gatus-malo.gatus-malo.svc.cluster.local
+        # Grafana visits this site every 5 minutes. Cloudflare warns Malo when that stops.
+        - name: Malo-site
+          uid: malo-site
+          type: yesoreyeram-infinity-datasource
+          url: https://malo-it.be
+          jsonData:
+            allowedHosts:
+              - https://malo-it.be
+
+  # Loads the ConfigMaps from the Malo repo, also when they change.
+  sidecar:
+    alerts:
+      enabled: true
+      label: grafana_alert
+      resource: configmap
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
+      resource: configmap
+
+  rbac:
+    namespaced: true
+
+  testFramework:
+    enabled: false
+
+# A tunnel of its own, because the hostname is in Malo's Cloudflare account.
+cloudflare-tunnel:
+  cloudflare:
+    tunnelName: da156634-c655-491d-aea6-114aa91e9057
+    secretName: grafana-malo-tunnel
+    ingress:
+      - hostname: monitoring.malo-it.be
+        service: http://grafana-malo.gatus-malo.svc.cluster.local:80
+  # Pinned so Renovate can track it (the chart default is its old appVersion).
+  image:
+    repository: cloudflare/cloudflared
+    tag: 2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
+  replicaCount: 1
