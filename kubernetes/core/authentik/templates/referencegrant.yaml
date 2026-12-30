@@ -12,6 +12,9 @@ spec:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
       namespace: observability
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      namespace: gatus-malo
   to:
     - group: ""
       kind: Service

@@ -1,0 +1,66 @@
+gatus:
+  image:
+    repository: twinproduction/gatus
+    tag: v5.38.0@sha256:085ed63da963728965d00a3c78aa6167e3bf135218485b893201758e079e8415
+
+  # SQLite on a ReadWriteOnce volume: stop the old pod before starting the new one.
+  deployment:
+    strategy: Recreate
+
+  # The only node with local-path storage.
+  nodeSelector:
+    kubernetes.io/hostname: talos-wk01
+
+  # Uptime history and open alerts, so a restart doesn't send them again. Not backed up.
+  persistence:
+    enabled: true
+    storageClassName: local-path
+    size: 1Gi
+
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      memory: 128Mi
+
+  env:
+    # Gatus merges all files in this directory: the config below and the checks from the Malo repo.
+    GATUS_CONFIG_PATH: /etc/gatus
+    TELEGRAM_BOT_TOKEN:
+      valueFrom:
+        secretKeyRef:
+          name: gatus-malo-telegram
+          key: bot-token
+    TELEGRAM_CHAT_ID:
+      valueFrom:
+        secretKeyRef:
+          name: gatus-malo-telegram
+          key: chat-id
+
+  extraVolumeMounts:
+    - name: base
+      mountPath: /etc/gatus/base
+      readOnly: true
+      existingConfigMap: gatus-malo
+    - name: endpoints
+      mountPath: /etc/gatus/endpoints
+      readOnly: true
+      existingConfigMap: gatus-malo-endpoints
+
+  config:
+    storage:
+      type: sqlite
+      path: /data/gatus.db
+
+    alerting:
+      telegram:
+        token: ${TELEGRAM_BOT_TOKEN}
+        id: ${TELEGRAM_CHAT_ID}
+        default-alert:
+          failure-threshold: 3
+          success-threshold: 2
+          send-on-resolved: true
+
+    # The checks are in the Malo repo.
+    endpoints: []

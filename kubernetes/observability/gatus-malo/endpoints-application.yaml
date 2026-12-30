@@ -1,0 +1,42 @@
+# The checks, from Malo's private repo. The project limits what that repo can deploy: only
+# ConfigMaps, and only in this namespace.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: gatus-malo-endpoints
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  sourceRepos:
+    - https://gitlab.com/malo-it/monitoring.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: gatus-malo
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist:
+    - group: ""
+      kind: ConfigMap
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: gatus-malo-endpoints
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: gatus-malo-endpoints
+  source:
+    repoURL: https://gitlab.com/malo-it/monitoring.git
+    targetRevision: main
+    path: .
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: gatus-malo
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
