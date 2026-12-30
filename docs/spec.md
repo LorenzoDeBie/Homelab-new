@@ -86,6 +86,7 @@ Described by role. Concrete names, IPs and versions live in
 | Authentik | SSO for internal apps | Admin | Internal gateway | Postgres on `nfs-config` | Hours (blocks internal UIs) |
 | ArgoCD | GitOps delivery | Admin | Internal gateway, OIDC | Rebuilt from Git | Hours |
 | Prometheus, Grafana, Loki, Alertmanager | Monitoring and alerting | Admin | Internal gateway, OIDC | Rebuildable | Hours, if OBS-1 covers the gap |
+| Gatus | Uptime checks with alerts | Admin | Internal gateway + SSO | Checks in Git; history on node-local disk, not backed up | Hours |
 | Uptime Kuma | Website checks with alerts | Admin | Internal gateway | Data on node-local disk, nightly copy to NAS | Hours |
 | Tailscale subnet router and exit node | Remote admin access, travel VPN | Admin, household | Tailnet | None | Hours |
 | Cloudflare tunnel | Public exposure | Remote users | Internet | None | Hours |

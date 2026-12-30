@@ -1,4 +1,4 @@
-# ReferenceGrant to allow HTTPRoutes from media namespace to reference authentik-server
+# ReferenceGrant to allow HTTPRoutes from the app namespaces to reference authentik-server
 apiVersion: gateway.networking.k8s.io/v1beta1
 kind: ReferenceGrant
 metadata:
@@ -9,6 +9,9 @@ spec:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
       namespace: media
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      namespace: observability
   to:
     - group: ""
       kind: Service
