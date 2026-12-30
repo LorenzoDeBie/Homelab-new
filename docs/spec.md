@@ -109,7 +109,7 @@ Described by role. Concrete names, IPs and versions live in
 | BAK-1 | etcd is snapshotted daily to the NAS, with at least 7 days retained. | Snapshot files with recent timestamps on the NAS. | met |
 | BAK-2 | App config on `nfs-config` (excluding metrics and logs) is copied offsite daily from a consistent NAS snapshot. | Offsite bucket shows a copy under 24 h old. | met |
 | BAK-3 | Plex config is copied nightly from node-local disk to the NAS. | Backup job succeeds; copy is under 24 h old. | met |
-| BAK-4 | The admin can sign in to 1Password, which holds the cluster's secrets, without any homelab hardware or usual device. | Sign in from another device with the Emergency Kit. | partial |
+| BAK-4 | The admin can sign in to 1Password, which holds the cluster's secrets, without any homelab hardware or usual device. | Sign in from another device with the Emergency Kit. | met |
 | BAK-5 | A restore from offsite is tested for at least one app per year. | App starts with restored config. | planned |
 | BAK-6 | The Terraform state is stored offsite, encrypted and locked, and Terraform can use it from another machine while the homelab is down. | `terraform plan` from a fresh clone shows no changes. | met |
 
