@@ -99,7 +99,7 @@ Described by role. Concrete names, IPs and versions live in
 | ID | Requirement | Verify | Status |
 |----|-------------|--------|--------|
 | REC-1 | After power returns, every host, VM and service comes back without human action within the RTO. | Breaker drill: power off at the breaker, restore, time to all-green. | partial |
-| REC-2 | The cluster can be rebuilt from Git, the age key and the latest etcd snapshot by following a written runbook. | Restore drill into a fresh VM, at least yearly. | planned |
+| REC-2 | The cluster can be rebuilt from Git, 1Password and the latest etcd snapshot by following a written runbook. | Restore drill into a fresh VM, at least yearly. | planned |
 | REC-4 | Losing the Plex host or its iGPU does not take down the rest of the cluster. | Shut down the Plex worker VM; other apps stay up. | partial |
 
 ### Backup (BAK)
@@ -109,7 +109,7 @@ Described by role. Concrete names, IPs and versions live in
 | BAK-1 | etcd is snapshotted daily to the NAS, with at least 7 days retained. | Snapshot files with recent timestamps on the NAS. | met |
 | BAK-2 | App config on `nfs-config` (excluding metrics and logs) is copied offsite daily from a consistent NAS snapshot. | Offsite bucket shows a copy under 24 h old. | met |
 | BAK-3 | Plex config is copied nightly from node-local disk to the NAS. | Backup job succeeds; copy is under 24 h old. | met |
-| BAK-4 | The SOPS age key has at least two independent copies, one of them usable without any homelab hardware. | Recover the key from the second copy. | met |
+| BAK-4 | The admin can sign in to 1Password, which holds the cluster's secrets, without any homelab hardware or usual device. | Sign in from another device with the Emergency Kit. | partial |
 | BAK-5 | A restore from offsite is tested for at least one app per year. | App starts with restored config. | planned |
 | BAK-6 | The Terraform state is stored offsite, encrypted and locked, and Terraform can use it from another machine while the homelab is down. | `terraform plan` from a fresh clone shows no changes. | met |
 
@@ -139,7 +139,7 @@ Described by role. Concrete names, IPs and versions live in
 | SEC-1 | No inbound ports are open on the home router; public services are reachable only through the tunnel. | External port scan of the home IP shows nothing open. | met |
 | SEC-2 | Internal web UIs require SSO, except apps with their own login (Plex and Seerr). | Each internal hostname redirects to SSO or its own login. | met |
 | SEC-3 | OIDC clients verify the identity provider's TLS certificate. | No skip-verify flags in the repo. | planned |
-| SEC-4 | Secrets exist in Git only as SOPS ciphertext. Decrypted secrets and etcd snapshots are never stored in the working tree. | Gitignore covers snapshot files and common decrypted-output names (decrypt outside the repo, e.g. `/tmp`); no plaintext secrets in history. | partial |
+| SEC-4 | Secrets are in 1Password and never in Git, not even encrypted. Plain-text secrets and etcd snapshots are never stored in the working tree. | Search the repo for secrets; gitignore covers snapshot files and common names for plain-text secrets; no plaintext secrets in history. | partial |
 | SEC-5 | In-cluster components get least-privilege access. Only components whose job requires it can read Secrets cluster-wide. | RBAC review of monitoring and logging components. | planned |
 | SEC-6 | Download client traffic leaves through a VPN, with no traffic when the VPN is down. | Client reports the VPN exit IP; stopping the VPN stops traffic. | planned |
 | SEC-7 | Guest devices on the tailnet can use the exit node only, not the home networks. | ACL test from a guest device. | planned |

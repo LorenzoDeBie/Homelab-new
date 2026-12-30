@@ -22,29 +22,10 @@ git clone https://github.com/YOUR_USERNAME/homelab.git
 cd homelab
 ```
 
-### 1.2 Generate SOPS Age Key
+### 1.2 Set Up 1Password
 
-SOPS with age encryption is used to encrypt all secrets in the repository.
-
-```bash
-# Generate a new age keypair
-age-keygen -o age.key
-
-# Output will show something like:
-# Public key: age1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-
-# Copy the public key (starts with "age1")
-cat age.key | grep "public key" | cut -d: -f2 | tr -d ' '
-```
-
-Update `.sops.yaml` with your public key:
-
-```bash
-# Replace the placeholder with your actual public key
-sed -i '' 's/AGE_PUBLIC_KEY_PLACEHOLDER/age1your_actual_public_key_here/g' .sops.yaml
-```
-
-**Important**: Keep `age.key` secure and never commit it to Git. Back it up to multiple secure locations.
+All secrets are in 1Password. Create a vault for the homelab, and a service account that can only read that
+vault. Save the token of the service account in another vault. See [Secrets](secrets.md).
 
 ### 1.3 Configure Terraform Variables
 
@@ -89,16 +70,16 @@ Review these files and update them for your network:
 - `terraform/talos/prod.tfvars`: node names, roles, addresses, gateway and versions
 - `talos/patches/all.yaml`: DNS and time servers
 
-For a new cluster, also replace the cluster secrets, from the repo root. Write the plain-text file
-outside the repo:
+For a new cluster, also make new cluster secrets, and save them in 1Password. Use a vault that the service
+account of the operator can't read:
 
 ```bash
 talosctl gen secrets --output-file /tmp/talsecret.yaml
-sops --encrypt --filename-override talos/talsecret.sops.yaml /tmp/talsecret.yaml > talos/talsecret.sops.yaml
+op document create /tmp/talsecret.yaml --title talos-secrets --vault <vault>
 rm /tmp/talsecret.yaml
 ```
 
-To rebuild the existing cluster, keep `talsecret.sops.yaml` as it is.
+To rebuild the existing cluster, keep the `talos-secrets` you have.
 
 Then put the secrets into the Terraform state, as described in "Restore the secrets" in
 [talos/UPGRADE.md](../talos/UPGRADE.md).
@@ -207,17 +188,14 @@ NAME         STATUS   ROLES           AGE   VERSION
 talos-cp01   Ready    control-plane   5m    v1.32.0
 ```
 
-### 2.2 Create ArgoCD Namespace and SOPS Secret
+### 2.2 Create the ArgoCD Namespace and the 1Password Token
 
 ```bash
-# Create namespace
 kubectl create namespace argocd
-
-# Create the SOPS age secret (ArgoCD needs this to decrypt secrets)
-kubectl create secret generic sops-age \
-  --namespace argocd \
-  --from-file=keys.txt=../age.key
 ```
+
+Then create the token Secret of the 1Password operator, as described in "Create the operator's token" in
+[Secrets](secrets.md).
 
 ### 2.3 Install ArgoCD
 
@@ -226,7 +204,7 @@ kubectl create secret generic sops-age \
 helm repo add argo https://argoproj.github.io/argo-helm
 helm repo update
 
-# Install ArgoCD with SOPS support
+# Install ArgoCD
 cd ../kubernetes/bootstrap/argocd
 helm install argocd argo/argo-cd \
   --namespace argocd \
@@ -268,7 +246,7 @@ sed -i '' 's|https://github.com/YOUR_GITHUB_USERNAME/homelab.git|https://github.
 
 ### 2.6 Update Configuration Files
 
-Before encrypting secrets, update configuration with your values:
+Update the configuration with your values:
 
 ```bash
 # Update TrueNAS IP and pool name
@@ -279,92 +257,10 @@ sed -i '' 's/POOL_NAME/your-pool-name/g' kubernetes/core/nfs-csi/storageclass.ya
 sed -i '' 's/YOUR_EMAIL@example.com/your@email.com/g' kubernetes/core/cert-manager/clusterissuer.yaml
 ```
 
-### 2.7 Configure and Encrypt Secrets
+### 2.7 Create the Secrets
 
-Each secret file needs to be populated with actual values, then encrypted.
-
-#### Cloudflare API Token
-
-```bash
-# Edit the secret file
-cat > kubernetes/core/cert-manager/cloudflare-secret.sops.yaml << 'EOF'
-apiVersion: v1
-kind: Secret
-metadata:
-  name: cloudflare-api-token
-  namespace: cert-manager
-type: Opaque
-stringData:
-  api-token: YOUR_CLOUDFLARE_API_TOKEN
-EOF
-
-# Encrypt with SOPS
-sops --encrypt --in-place kubernetes/core/cert-manager/cloudflare-secret.sops.yaml
-```
-
-#### Tailscale OAuth
-
-```bash
-cat > kubernetes/core/tailscale-operator/oauth-secret.sops.yaml << 'EOF'
-apiVersion: v1
-kind: Secret
-metadata:
-  name: operator-oauth
-  namespace: tailscale
-type: Opaque
-stringData:
-  client_id: YOUR_TAILSCALE_CLIENT_ID
-  client_secret: YOUR_TAILSCALE_CLIENT_SECRET
-EOF
-
-sops --encrypt --in-place kubernetes/core/tailscale-operator/oauth-secret.sops.yaml
-```
-
-#### Authentik Secrets
-
-```bash
-cat > kubernetes/core/authentik/secrets.sops.yaml << 'EOF'
-apiVersion: v1
-kind: Secret
-metadata:
-  name: authentik-secrets
-  namespace: authentik
-type: Opaque
-stringData:
-  secret-key: $(openssl rand -base64 32)
-  postgresql-password: $(openssl rand -base64 24)
-  bootstrap-password: your-admin-password
-  bootstrap-email: your@email.com
-EOF
-
-# Generate random values
-AUTHENTIK_SECRET_KEY=$(openssl rand -base64 32)
-AUTHENTIK_PG_PASSWORD=$(openssl rand -base64 24)
-
-# Update the file with generated values
-sed -i '' "s|\$(openssl rand -base64 32)|$AUTHENTIK_SECRET_KEY|g" kubernetes/core/authentik/secrets.sops.yaml
-sed -i '' "s|\$(openssl rand -base64 24)|$AUTHENTIK_PG_PASSWORD|g" kubernetes/core/authentik/secrets.sops.yaml
-
-sops --encrypt --in-place kubernetes/core/authentik/secrets.sops.yaml
-```
-
-#### Grafana Admin
-
-```bash
-cat > kubernetes/observability/kube-prometheus-stack/grafana-secret.sops.yaml << 'EOF'
-apiVersion: v1
-kind: Secret
-metadata:
-  name: grafana-admin
-  namespace: observability
-type: Opaque
-stringData:
-  admin-user: admin
-  admin-password: your-grafana-password
-EOF
-
-sops --encrypt --in-place kubernetes/observability/kube-prometheus-stack/grafana-secret.sops.yaml
-```
+Create the items listed in [Secrets](secrets.md) in 1Password, and put their IDs in the `OnePasswordItem`
+files. Make random values with `openssl rand -base64 32`.
 
 ### 2.8 Create Cloudflare Tunnel
 
@@ -382,29 +278,7 @@ cloudflared tunnel create homelab
 cat ~/.cloudflared/<tunnel-id>.json
 ```
 
-Create the Cloudflare Tunnel secret:
-
-```bash
-cat > kubernetes/core/cloudflared/credentials.sops.yaml << 'EOF'
-apiVersion: v1
-kind: Secret
-metadata:
-  name: cloudflared-credentials
-  namespace: cloudflared
-type: Opaque
-stringData:
-  credentials.json: |
-    {
-      "AccountTag": "YOUR_ACCOUNT_TAG",
-      "TunnelID": "YOUR_TUNNEL_ID",
-      "TunnelSecret": "YOUR_TUNNEL_SECRET"
-    }
-EOF
-
-# Copy values from ~/.cloudflared/<tunnel-id>.json
-# Then encrypt
-sops --encrypt --in-place kubernetes/core/cloudflared/credentials.sops.yaml
-```
+Put that JSON in the `credentials.json` field of the 1Password item `cloudflared-credentials`.
 
 Create DNS records in Cloudflare:
 - `plex.lorenzodebie.be` -> CNAME to `<tunnel-id>.cfargotunnel.com` (Proxied)
@@ -414,7 +288,7 @@ Create DNS records in Cloudflare:
 
 ```bash
 git add -A
-git commit -m "Configure homelab with encrypted secrets"
+git commit -m "Configure homelab"
 git push origin main
 ```
 
@@ -540,8 +414,8 @@ See [Applications Documentation](applications.md) for:
 
 Securely back up these files:
 
-1. **age.key**: SOPS private key - required to decrypt any secrets
-2. **talos/talsecret.sops.yaml**: Backup of the Talos cluster secrets - in Git, encrypted with the age key
+1. **Your 1Password sign-in**: all secrets are in there. Make sure you can sign in without the homelab
+2. **`talos-secrets` in 1Password**: Backup of the Talos cluster secrets
 3. **The Terraform access keys**: for the state and for Proxmox, see `terraform/README.md`
 
 ### Cleanup

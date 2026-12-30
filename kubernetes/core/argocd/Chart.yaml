@@ -1,6 +1,6 @@
 apiVersion: v2
 name: argocd-umbrella
-description: ArgoCD GitOps controller with SOPS support for self-management
+description: ArgoCD GitOps controller, managing itself
 type: application
 version: 1.0.1
 appVersion: "v3.2.6"

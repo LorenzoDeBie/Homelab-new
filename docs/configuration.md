@@ -15,16 +15,14 @@ This document provides a comprehensive reference for all configurable values in 
 
 ## Configuration Files Overview
 
-| File | Purpose | Encryption |
-|------|---------|------------|
-| `terraform/proxmox/prod.tfvars` | Proxmox address and the VMs | No |
-| `terraform/talos/prod.tfvars` | Talos and Kubernetes versions, nodes and addresses | No |
-| `talos/patches/` | Talos machine config patches | No |
-| `talos/talsecret.sops.yaml` | Backup of the Talos cluster secrets | Yes |
-| `.sops.yaml` | SOPS encryption rules | No |
-| `kubernetes/bootstrap/argocd/values.yaml` | ArgoCD Helm values | No |
-| `kubernetes/core/*/application.yaml` | ArgoCD Application definitions | No |
-| `kubernetes/core/*/*.sops.yaml` | Encrypted secrets | Yes |
+| File | Purpose |
+|------|---------|
+| `terraform/proxmox/prod.tfvars` | Proxmox address and the VMs |
+| `terraform/talos/prod.tfvars` | Talos and Kubernetes versions, nodes and addresses |
+| `talos/patches/` | Talos machine config patches |
+| `kubernetes/bootstrap/argocd/values.yaml` | ArgoCD Helm values |
+| `kubernetes/core/*/application.yaml` | ArgoCD Application definitions |
+| `OnePasswordItem` files in `kubernetes/` | Which 1Password item each Secret comes from |
 
 ## IP Address Allocations
 
@@ -173,11 +171,6 @@ global:
 configs:
   params:
     server.insecure: true  # TLS terminated at Gateway
-
-repoServer:
-  env:
-    - name: SOPS_AGE_KEY_FILE
-      value: /home/argocd/.config/sops/age/keys.txt
 ```
 
 ### Cilium Configuration
@@ -247,7 +240,7 @@ env:
 
 ### Authentik
 
-Set via SOPS-encrypted secret:
+Set through the 1Password item `authentik-secrets`:
 
 | Variable | Purpose |
 |----------|---------|
@@ -262,13 +255,12 @@ When setting up a new installation, update these files:
 
 ### Required Changes
 
-- [ ] `.sops.yaml` - Add your age public key
 - [ ] `terraform/proxmox/prod.tfvars` - Proxmox settings
 - [ ] `terraform/talos/prod.tfvars` - Verify IP addresses
 - [ ] `kubernetes/core/nfs-csi/storageclass.yaml` - TrueNAS IP and pool
 - [ ] `kubernetes/core/cert-manager/clusterissuer.yaml` - Your email
 - [ ] `kubernetes/core/argocd-apps.yaml` - Your Git repository URL
-- [ ] All `*.sops.yaml` files - Your actual secrets
+- [ ] All `OnePasswordItem` files - The IDs of your 1Password vault and items
 
 ### Optional Changes
 
@@ -303,18 +295,4 @@ kubectl apply -f kubernetes/path/to/resource.yaml
 
 ### Secret Changes
 
-```bash
-# Decrypt, edit, re-encrypt
-sops kubernetes/path/to/secret.sops.yaml
-
-# Or decrypt to edit
-sops --decrypt kubernetes/path/to/secret.sops.yaml > /tmp/secret.yaml
-# Edit /tmp/secret.yaml
-sops --encrypt /tmp/secret.yaml > kubernetes/path/to/secret.sops.yaml
-rm /tmp/secret.yaml
-
-# Commit and push
-git add -A
-git commit -m "Update secrets"
-git push
-```
+Change them in 1Password, see "Change a secret" in [Secrets](secrets.md).

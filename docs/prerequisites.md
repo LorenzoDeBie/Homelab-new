@@ -26,8 +26,7 @@ brew install helm
 brew install argocd
 
 # Secrets management
-brew install sops
-brew install age
+brew install 1password-cli
 
 # Optional but recommended
 brew install k9s              # Terminal UI for Kubernetes
@@ -56,13 +55,7 @@ curl https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
 curl -sSL -o argocd https://github.com/argoproj/argo-cd/releases/latest/download/argocd-linux-amd64
 sudo install -m 555 argocd /usr/local/bin/argocd
 
-# sops
-curl -LO https://github.com/getsops/sops/releases/latest/download/sops-v3.9.0.linux.amd64
-sudo mv sops-v3.9.0.linux.amd64 /usr/local/bin/sops
-sudo chmod +x /usr/local/bin/sops
-
-# age
-sudo apt install age
+# 1Password CLI: see https://www.1password.dev/cli/get-started
 ```
 
 ### Verify Installations
@@ -74,8 +67,7 @@ talosctl version --client
 kubectl version --client
 helm version
 argocd version --client
-sops --version
-age --version
+op --version
 ```
 
 Expected output (versions may vary):
@@ -87,8 +79,7 @@ Client:
 Client Version: v1.32.x
 version.BuildInfo{Version:"v3.x.x"}
 argocd: v2.x.x
-sops 3.9.0
-v1.2.0
+2.x.x
 ```
 
 ## Account Setup

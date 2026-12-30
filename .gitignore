@@ -1,4 +1,4 @@
-# Age private key - NEVER commit
+# Private key for the SOPS files that are still in the Git history - NEVER commit
 age.key
 *.age
 
@@ -23,7 +23,7 @@ talos/clusterconfig/
 etcd-*.db
 snapshot.db
 
-# Decrypted SOPS output (*.sops.yaml is encrypted and must stay tracked)
+# Plain-text secrets
 *.dec
 *.dec.*
 *.decrypted
@@ -32,7 +32,6 @@ snapshot.db
 *.plain.*
 *.unencrypted
 *.unencrypted.*
-!*.sops.yaml
 /talos/talsecret.yaml
 
 # Generated cluster credentials
@@ -44,8 +43,7 @@ talosconfig
 /talos/controlplane.yaml
 /talos/worker.yaml
 
-# Kubernetes secrets (unencrypted)
-# Note: *.sops.yaml files ARE safe to commit (they're encrypted)
+# Kubernetes secrets
 **/secret.yaml
 **/secrets.yaml
 

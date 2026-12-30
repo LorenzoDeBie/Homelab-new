@@ -1,3 +1,2 @@
 application.yaml
-secrets-application.yaml
-*.sops.yaml
+*-application.yaml

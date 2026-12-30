@@ -28,7 +28,7 @@ TrueNAS
 
 ```bash
 # macOS
-brew install terraform talosctl kubectl helm argocd sops age
+brew install terraform talosctl kubectl helm argocd 1password-cli
 
 # Verify installations
 terraform version
@@ -36,8 +36,7 @@ talosctl version --client
 kubectl version --client
 helm version
 argocd version --client
-sops --version
-age --version
+op --version
 ```
 
 ### Accounts to Create
@@ -69,19 +68,10 @@ NFS Share settings:
 - Network: 192.168.30.0/24
 ```
 
-#### 1.2 Set Up SOPS Encryption
+#### 1.2 Set Up 1Password
 
-```bash
-# Generate age key
-age-keygen -o age.key
-
-# Save the public key (starts with "age1...")
-# Update .sops.yaml with your public key
-sed -i '' 's/AGE_PUBLIC_KEY_PLACEHOLDER/age1your_public_key_here/g' .sops.yaml
-
-# Keep age.key safe - you'll need it for decryption
-# DO NOT commit age.key to git
-```
+Create a vault for the secrets of the homelab, and a service account that can only read that vault. See
+[docs/secrets.md](docs/secrets.md).
 
 #### 1.3 Create Proxmox API Token (Optional)
 
@@ -123,7 +113,6 @@ terraform apply -var-file=prod.tfvars
 #### 1.6 Apply Talos Configuration
 
 ```bash
-export SOPS_AGE_KEY_FILE=$PWD/age.key
 cd terraform/talos
 
 # Installs Talos on the nodes and bootstraps the cluster. The VMs must be booted from the ISO
@@ -174,10 +163,7 @@ kubectl -n kube-system wait --for=condition=ready pod -l app.kubernetes.io/name=
 # Create namespace
 kubectl create namespace argocd
 
-# Create SOPS age secret
-kubectl create secret generic sops-age \
-  --namespace argocd \
-  --from-file=keys.txt=../age.key
+# Create the token Secret of the 1Password operator: see docs/secrets.md
 
 # Add ArgoCD Helm repo
 helm repo add argo https://argoproj.github.io/argo-helm
@@ -214,29 +200,10 @@ kubectl port-forward svc/argocd-server -n argocd 8080:443
 argocd repo add https://github.com/YOUR_USERNAME/homelab.git
 ```
 
-#### 2.4 Encrypt Secrets with SOPS
+#### 2.4 Create the Secrets
 
-Before applying ArgoCD applications, encrypt all secrets:
-
-```bash
-# Encrypt each secret file
-cd kubernetes
-
-# Cloudflare API token
-sops --encrypt --in-place core/cert-manager/cloudflare-secret.sops.yaml
-
-# Cloudflare Tunnel credentials (after creating tunnel)
-sops --encrypt --in-place core/cloudflared/credentials.sops.yaml
-
-# Tailscale OAuth credentials
-sops --encrypt --in-place core/tailscale-operator/oauth-secret.sops.yaml
-
-# Authentik secrets
-sops --encrypt --in-place core/authentik/secrets.sops.yaml
-
-# Grafana admin password
-sops --encrypt --in-place observability/kube-prometheus-stack/grafana-secret.sops.yaml
-```
+Before applying the ArgoCD applications, create the items listed in [docs/secrets.md](docs/secrets.md) in
+1Password, and put their IDs in the `OnePasswordItem` files.
 
 #### 2.5 Apply Root Applications
 
@@ -266,8 +233,7 @@ cloudflared tunnel create homelab
 # Get tunnel credentials
 cat ~/.cloudflared/<tunnel-id>.json
 
-# Update kubernetes/core/cloudflared/credentials.sops.yaml with values
-# Then encrypt with SOPS
+# Put that JSON in the credentials.json field of the 1Password item cloudflared-credentials
 
 # Create DNS records in Cloudflare dashboard:
 # - plex.lorenzodebie.be -> <tunnel-id>.cfargotunnel.com (CNAME, Proxied)
@@ -279,8 +245,7 @@ cat ~/.cloudflared/<tunnel-id>.json
 ```bash
 # Create OAuth client at https://login.tailscale.com/admin/settings/oauth
 
-# Update kubernetes/core/tailscale-operator/oauth-secret.sops.yaml
-# Then encrypt with SOPS
+# Put the client ID and secret in the 1Password item operator-oauth
 
 # After Tailscale operator is running, services with Tailscale annotations
 # will be accessible via your tailnet
@@ -326,7 +291,7 @@ Update these files with your email:
 kubernetes/core/cert-manager/clusterissuer.yaml
   - email: YOUR_EMAIL@example.com
 
-kubernetes/core/authentik/secrets.sops.yaml
+1Password item authentik-secrets
   - bootstrap-email: YOUR_EMAIL@example.com
 ```
 
@@ -370,7 +335,7 @@ Follow [talos/UPGRADE.md](talos/UPGRADE.md).
 ### Backup
 
 - **Talos configs**: in Git (`talos/`, `terraform/talos/`). `talos/clusterconfig/` holds a local `talosconfig` with full cluster access, so never commit it
-- **SOPS age key**: `age.key` (CRITICAL - keep multiple backups)
+- **Secrets**: in 1Password, see [docs/secrets.md](docs/secrets.md). Make sure you can sign in without the homelab
 - **Application data**: NFS shares on TrueNAS (configure TrueNAS snapshots)
 
 ## Troubleshooting
@@ -391,9 +356,6 @@ cilium status
 ```bash
 # Check ArgoCD logs
 kubectl logs -n argocd -l app.kubernetes.io/name=argocd-repo-server
-
-# Check SOPS decryption
-kubectl logs -n argocd -l app.kubernetes.io/name=argocd-repo-server -c sops
 ```
 
 ### Gateway not working

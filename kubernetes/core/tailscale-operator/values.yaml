@@ -1,6 +1,6 @@
 # Values passed to the tailscale-operator subchart
 tailscale-operator:
-  # OAuth credentials from SOPS-encrypted secret
+  # OAuth credentials, from the 1Password item in templates/
   oauth:
     clientId: ""  # Set via secret
     clientSecret: ""  # Set via secret
