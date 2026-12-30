@@ -1,5 +1,8 @@
 # Installation Guide
 
+> To rebuild the existing cluster, follow the [rebuild runbook](rebuild.md) instead. The steps below start
+> with an empty etcd.
+
 This guide walks through the complete installation process for the homelab Kubernetes cluster. The installation is divided into three phases:
 
 1. **Infrastructure**: Provision Talos VM and bootstrap the cluster
@@ -78,8 +81,6 @@ talosctl gen secrets --output-file /tmp/talsecret.yaml
 op document create /tmp/talsecret.yaml --title talos-secrets --vault <vault>
 rm /tmp/talsecret.yaml
 ```
-
-To rebuild the existing cluster, keep the `talos-secrets` you have.
 
 Then put the secrets into the Terraform state, as described in "Restore the secrets" in
 [talos/UPGRADE.md](../talos/UPGRADE.md).

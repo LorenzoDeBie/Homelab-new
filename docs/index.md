@@ -77,6 +77,7 @@ This documentation covers the complete setup and operation of a single-node Kube
 |----------|-------------|
 | [Prerequisites](prerequisites.md) | Tools and accounts needed before starting |
 | [Installation](installation.md) | Step-by-step installation guide |
+| [Rebuild runbook](rebuild.md) | Rebuild the cluster from Git, 1Password and the latest etcd snapshot |
 | [Architecture](architecture.md) | Detailed architecture documentation |
 | [Configuration](configuration.md) | Configuration reference and customization |
 | [Secrets](secrets.md) | Secrets in 1Password, and how they reach the cluster |

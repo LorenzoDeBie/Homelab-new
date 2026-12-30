@@ -50,6 +50,8 @@ op --version
 
 ## Setup Instructions
 
+These are for a new cluster. To rebuild the existing one, follow [docs/rebuild.md](docs/rebuild.md).
+
 ### Phase 1: Infrastructure Setup
 
 #### 1.1 Create TrueNAS NFS Shares
