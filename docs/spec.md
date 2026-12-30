@@ -88,7 +88,6 @@ Described by role. Concrete names, IPs and versions live in
 | Prometheus, Grafana, Loki, Alertmanager | Monitoring and alerting | Admin | Internal gateway, OIDC | Rebuildable | Hours, if OBS-1 covers the gap |
 | Gatus | Uptime checks with alerts | Admin | Internal gateway + SSO | Checks in Git; history on node-local disk, not backed up | Hours |
 | Gatus for Malo | Separate instance for Malo's website checks | Admin | Internal gateway + SSO | Checks in Malo's private repo; history on node-local disk, not backed up | Hours |
-| Uptime Kuma | Website checks with alerts | Admin | Internal gateway | Data on node-local disk, nightly copy to NAS | Hours |
 | Tailscale subnet router and exit node | Remote admin access, travel VPN | Admin, household | Tailnet | None | Hours |
 | Cloudflare tunnel | Public exposure | Remote users | Internet | None | Hours |
 
@@ -137,7 +136,7 @@ Described by role. Concrete names, IPs and versions live in
 | ID | Requirement | Verify | Status |
 |----|-------------|--------|--------|
 | SEC-1 | No inbound ports are open on the home router; public services are reachable only through the tunnel. | External port scan of the home IP shows nothing open. | met |
-| SEC-2 | Internal web UIs require SSO, except apps with their own login (Plex, Seerr, Uptime Kuma). | Each internal hostname redirects to SSO or its own login. | met |
+| SEC-2 | Internal web UIs require SSO, except apps with their own login (Plex and Seerr). | Each internal hostname redirects to SSO or its own login. | met |
 | SEC-3 | OIDC clients verify the identity provider's TLS certificate. | No skip-verify flags in the repo. | planned |
 | SEC-4 | Secrets exist in Git only as SOPS ciphertext. Decrypted secrets and etcd snapshots are never stored in the working tree. | Gitignore covers snapshot files and common decrypted-output names (decrypt outside the repo, e.g. `/tmp`); no plaintext secrets in history. | partial |
 | SEC-5 | In-cluster components get least-privilege access. Only components whose job requires it can read Secrets cluster-wide. | RBAC review of monitoring and logging components. | planned |
