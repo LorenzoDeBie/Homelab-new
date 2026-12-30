@@ -1,0 +1,11 @@
+apiVersion: v2
+name: onepassword-operator-umbrella
+description: 1Password operator that creates Kubernetes Secrets from 1Password items
+type: application
+version: 1.0.0
+appVersion: "1.12.1"
+
+dependencies:
+  - name: connect
+    version: 2.4.4
+    repository: https://1password.github.io/connect-helm-charts

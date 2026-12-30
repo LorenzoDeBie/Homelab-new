@@ -1,0 +1,13 @@
+connect:
+  # The operator talks to 1Password directly, so no Connect server is needed.
+  connect:
+    create: false
+
+  operator:
+    create: true
+    # The token is in Secret onepassword-service-account-token, which is created by hand:
+    # see docs/secrets.md.
+    authMethod: service-account
+    # In seconds. Every poll costs 2 to 3 API calls per secret, and some 1Password plans
+    # allow only 1,000 calls a day.
+    pollingInterval: 3600

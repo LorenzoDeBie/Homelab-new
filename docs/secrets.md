@@ -9,6 +9,7 @@ This document covers the secrets management approach using SOPS (Secrets OPerati
 - [Encrypting Secrets](#encrypting-secrets)
 - [Decrypting Secrets](#decrypting-secrets)
 - [ArgoCD Integration](#argocd-integration)
+- [1Password Operator](#1password-operator)
 - [Secrets Inventory](#secrets-inventory)
 - [Best Practices](#best-practices)
 - [Key Rotation](#key-rotation)
@@ -253,6 +254,18 @@ kubectl logs -n argocd -l app.kubernetes.io/name=argocd-repo-server
 # Check if secret is mounted
 kubectl exec -n argocd -it deploy/argocd-repo-server -- \
   ls -la /home/argocd/.config/sops/age/
+```
+
+## 1Password Operator
+
+The 1Password operator (`kubernetes/core/onepassword-operator`) creates a Kubernetes Secret from every
+`OnePasswordItem`. It signs in with a 1Password service account that can only read the homelab vault.
+Its token is the one secret that has to be created by hand, before ArgoCD deploys the operator:
+
+```bash
+kubectl create namespace onepassword
+op read -n "op://<vault>/<item>/credential" | kubectl create secret generic \
+  onepassword-service-account-token --namespace onepassword --from-file=token=/dev/stdin
 ```
 
 ## Secrets Inventory
