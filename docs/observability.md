@@ -191,9 +191,9 @@ Grafana provides visualization and dashboards.
 
 **URL**: https://grafana.int.lorenzodebie.be
 
-**Credentials**: Stored in SOPS-encrypted secret:
+**Credentials**: Stored in 1Password:
 - Username: `admin`
-- Password: (from `grafana-secret.sops.yaml`)
+- Password: (in the `grafana-admin` item)
 
 ### Configuration
 
