@@ -427,10 +427,6 @@ After applying config changes:
 # Apply and reboot
 cd terraform/talos && terraform apply -var-file=prod.tfvars
 talosctl --nodes <node-ip> reboot
-
-# Approve kubelet serving CSRs after reboot
-kubectl get csr
-kubectl certificate approve <csr-name>
 ```
 
 See `docs/troubleshooting.md` for detailed diagnosis and fix steps.

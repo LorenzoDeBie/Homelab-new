@@ -550,17 +550,10 @@ talosctl --nodes 192.168.30.50 logs kubelet | grep -i "node IP"
    talosctl --nodes 192.168.30.50 reboot
    ```
 
-3. **Approve the kubelet serving CSR** (required after IP change):
+3. **Wait for the node to come back online**:
 
    ```bash
-   # Wait for node to come back online
    talosctl --nodes 192.168.30.50 health --wait-timeout 5m
-   
-   # Check for pending CSRs
-   kubectl get csr
-   
-   # Approve any pending kubelet-serving CSRs
-   kubectl get csr | grep Pending | awk '{print $1}' | xargs -I {} kubectl certificate approve {}
    ```
 
 4. **Verify the fix**:
