@@ -42,6 +42,9 @@ grafana:
   grafana.ini:
     server:
       root_url: https://monitoring.malo-it.be
+    dashboards:
+      # Open the Malo dashboard after the login, not Grafana's own start page.
+      default_home_dashboard_path: /tmp/dashboards/malo-sites.json
     auth:
       disable_login_form: true
     # Cloudflare Access handles the login. Grafana checks its token too, so a mistake in the Access
@@ -91,6 +94,8 @@ grafana:
 
   # Loads the ConfigMaps from the Malo repo, also when they change.
   sidecar:
+    # Both containers would otherwise want port 8080.
+    useUniqueHealthPorts: true
     alerts:
       enabled: true
       label: grafana_alert
