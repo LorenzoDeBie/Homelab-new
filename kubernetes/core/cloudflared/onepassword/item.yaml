@@ -1,0 +1,7 @@
+# The 1Password operator creates a Secret with the same name from this item. The field names are the keys.
+apiVersion: onepassword.com/v1
+kind: OnePasswordItem
+metadata:
+  name: cloudflared-credentials
+spec:
+  itemPath: vaults/r5op5tgq4nses4nf5uv7wy7a54/items/62m74vahc77pjmpgw5shrmcmhm
