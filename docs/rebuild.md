@@ -145,7 +145,7 @@ if talos-wk01 is new. If an item isn't ready, see "Troubleshooting" in [secrets.
 
 ## 5. Restore the disk of the Plex node
 
-Skip this step if the data disk of talos-wk01 survived. A new disk is empty, so the apps that keep their data
+Skip this step if the data disk of talos-wk01 survived and you restored the etcd snapshot. A new disk is empty, so the apps that keep their data
 on it can't start: Plex and the two Gatus instances.
 
 **Gatus** only loses its uptime history. Remove the old volumes, and ArgoCD makes new ones:
@@ -260,7 +260,9 @@ Do steps 1 and 2, and these instead of steps 3 and 4:
      --namespace argocd -f kubernetes/bootstrap/argocd/values.yaml --wait --timeout 10m
    ```
 
-5. Deploy the apps in this order. Cilium and cert-manager use resource types that other apps install, so on an
+5. Take a snapshot of the `nfs-config` dataset on the NAS. It keeps the good copy of the Plex config safe, because
+   Plex starts empty in the next point.
+6. Deploy the apps in this order. Cilium and cert-manager use resource types that other apps install, so on an
    empty cluster those apps go first. Cilium only looks for the Gateway API when it starts, so it needs a
    restart:
 
@@ -281,15 +283,16 @@ Do steps 1 and 2, and these instead of steps 3 and 4:
    kubectl apply -f kubernetes/core/argocd-apps.yaml -f kubernetes/apps/apps.yaml
    ```
 
-6. Turn off the Plex backup right away. Plex starts empty now, and must not overwrite the good copy on the NAS:
+7. Turn off the Plex backup right away, so it doesn't overwrite the copy on the NAS:
 
    ```bash
    kubectl -n media wait --for=create cronjob/plex-config-backup --timeout=30m
    kubectl -n media patch cronjob plex-config-backup -p '{"spec":{"suspend":true}}'
    ```
 
-7. If an app stays `OutOfSync` because its sync failed, sync it again in ArgoCD.
-8. In the Tailscale admin console, remove the old devices of the cluster and approve the routes of the new
+8. If an app stays `OutOfSync` because its sync failed, sync it again in ArgoCD.
+9. In the Tailscale admin console, remove the old devices of the cluster and approve the routes of the new
    ones.
 
-Continue with step 5. Gatus already has a new volume there, so only do the part about Plex.
+Then do the Plex part of step 5, also if the disk of talos-wk01 survived: Plex got a new, empty volume. If the
+backup did run in between, first restore its directory from the NAS snapshot. Finish with step 6.
