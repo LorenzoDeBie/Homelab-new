@@ -235,7 +235,8 @@ snapshot first, as above.
 
 ## Add or reinstall a node
 
-Boot the VM from the Talos ISO. It must be reachable on the address it has in `prod.tfvars`, for
+Boot the VM from an ISO of the Talos version the nodes run, see step 2 of
+[docs/rebuild.md](../docs/rebuild.md). It must be reachable on the address it has in `prod.tfvars`, for
 example through a DHCP reservation.
 
 - **New node:** add it to `nodes` in `prod.tfvars` and add a `talos_machine` block to the chain in
