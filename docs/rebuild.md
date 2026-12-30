@@ -14,15 +14,15 @@ is under 2 hours.
 | [5. Restore the disk of the Plex node](#5-restore-the-disk-of-the-plex-node) | 20 min |
 | [6. Final checks](#6-final-checks) | 10 min |
 
-Do the steps in order and in one shell, because later steps use variables from earlier ones. Every block
-starts from the root of the repo.
+Do the steps in order and in one shell, because later steps use variables from earlier ones. Run every
+command from the root of the repo.
 
 **Lost only one VM?**
 
-- **A worker:** do step 2, then "Add or reinstall a node" in [talos/UPGRADE.md](../talos/UPGRADE.md). For
-  talos-wk01, also do step 5.
+- **A worker:** do steps 1 and 2, without the snapshot. Then follow "Set up your shell" and "Add or reinstall
+  a node" in [talos/UPGRADE.md](../talos/UPGRADE.md). For talos-wk01, also do step 5.
 - **The control plane:** do steps 1 to 3. In step 3, only remove `talos_machine.cp02` and
-  `talos_cluster.homelab` from the state.
+  `talos_cluster.homelab` from the state. The plan in point 4 then only creates `talos_machine.cp02`.
 
 ## 1. Collect what you need
 
@@ -64,9 +64,8 @@ starts from the root of the repo.
 3. Create the VMs:
 
    ```bash
-   cd terraform/proxmox
-   terraform init -backend-config=prod.backend
-   terraform apply -var-file=prod.tfvars
+   terraform -chdir=terraform/proxmox init -backend-config=prod.backend
+   terraform -chdir=terraform/proxmox apply -var-file=prod.tfvars
    ```
 
    The plan must only create the VMs that are gone. If a broken VM still exists, delete it in Proxmox first.
@@ -77,12 +76,12 @@ starts from the root of the repo.
 ## 3. Install Talos and restore etcd
 
 1. Set up `terraform` and `talosctl` as described under "Set up your shell" in
-   [talos/UPGRADE.md](../talos/UPGRADE.md), up to and including the client config. Then:
+   [talos/UPGRADE.md](../talos/UPGRADE.md), up to and including the client config. Go back to the root of the
+   repo, and fill in the address of the control plane from `terraform/talos/prod.tfvars`:
 
    ```bash
-   CP=<address of the control plane in terraform/talos/prod.tfvars>
-   cd terraform/talos
-   terraform state list
+   CP="<control plane address>"
+   terraform -chdir=terraform/talos state list
    ```
 
 2. The list must contain `talos_machine_secrets.homelab`: the new nodes need the old keys to read the
@@ -90,7 +89,8 @@ starts from the root of the repo.
 3. Remove the old nodes from the state. This doesn't touch the keys:
 
    ```bash
-   terraform state rm talos_machine.wk03 talos_machine.wk02 talos_machine.wk01 talos_machine.cp02 talos_cluster.homelab
+   terraform -chdir=terraform/talos state rm talos_machine.wk03 talos_machine.wk02 talos_machine.wk01 \
+     talos_machine.cp02 talos_cluster.homelab
    ```
 
    Leave out the ones that aren't in the list.
@@ -98,10 +98,10 @@ starts from the root of the repo.
    etcd, and you can't restore the snapshot any more.
 
    ```bash
-   terraform apply -var-file=prod.tfvars -target=talos_machine.cp02
+   terraform -chdir=terraform/talos apply -var-file=prod.tfvars -target=talos_machine.cp02
    ```
 
-   The plan must create the four `talos_machine` resources and nothing else. The nodes are done one by one,
+   The plan must create the `talos_machine` resources you removed, and nothing else. The nodes are done one by one,
    control plane last.
 5. Wait until the state of etcd is `Preparing`:
 
@@ -119,7 +119,7 @@ starts from the root of the repo.
    already runs, and leaves it alone.
 
    ```bash
-   terraform apply -var-file=prod.tfvars
+   terraform -chdir=terraform/talos apply -var-file=prod.tfvars
    ```
 
 8. Get access to Kubernetes and check the cluster:
@@ -160,14 +160,17 @@ for app in observability/gatus gatus-malo/gatus-malo; do
 done
 ```
 
-**Plex** gets its config back from the nightly copy on the NAS:
+**Plex** gets its config back from the nightly copy on the NAS. That copy is the only one, so the backup stays
+off until Plex works again:
 
-1. Stop Plex and its backup. ArgoCD must not undo this, so pause it for the `apps` and `plex` apps:
+1. Stop the backup, its running Jobs and Plex. ArgoCD must not undo this, so pause it for the `apps` and `plex`
+   apps:
 
    ```bash
    kubectl -n argocd patch application apps --type merge -p '{"spec":{"syncPolicy":{"automated":null}}}'
    kubectl -n argocd patch application plex --type merge -p '{"spec":{"syncPolicy":{"automated":null}}}'
    kubectl -n media patch cronjob plex-config-backup -p '{"spec":{"suspend":true}}'
+   kubectl -n media get jobs -o name | grep plex-config-backup | xargs kubectl -n media delete
    kubectl -n media scale deployment plex --replicas=0
    ```
 
@@ -188,16 +191,23 @@ done
    kubectl -n media logs job/plex-config-restore --tail=20
    ```
 
+   The log must end with `restore complete` and the sizes. If not, stop here and leave the backup off. To try
+   again, delete the Job and repeat points 2 and 3.
+
 4. Start Plex, and let ArgoCD take over again:
 
    ```bash
    kubectl -n media delete job plex-config-restore
-   kubectl -n media patch cronjob plex-config-backup -p '{"spec":{"suspend":false}}'
    kubectl -n media scale deployment plex --replicas=1
    kubectl apply -f kubernetes/apps/apps.yaml
    ```
 
-5. Open Plex. It must show your libraries and watch history, and not ask to be claimed.
+5. Open Plex. It must show your libraries and watch history, and not ask to be claimed. Only then turn the
+   backup on again:
+
+   ```bash
+   kubectl -n media patch cronjob plex-config-backup -p '{"spec":{"suspend":false}}'
+   ```
 
 ## 6. Final checks
 
@@ -251,13 +261,15 @@ Do steps 1 and 2, and these instead of steps 3 and 4:
    ```
 
 5. Deploy the apps in this order. Cilium and cert-manager use resource types that other apps install, so on an
-   empty cluster those apps go first:
+   empty cluster those apps go first. Cilium only looks for the Gateway API when it starts, so it needs a
+   restart:
 
    ```bash
    kubectl apply -f kubernetes/core/gateway-api/application.yaml \
      -f kubernetes/core/onepassword-operator/application.yaml
    kubectl -n argocd wait application gateway-api onepassword-operator \
      --for=jsonpath='{.status.health.status}'=Healthy --timeout=10m
+   kubectl -n kube-system rollout restart deployment cilium-operator
 
    kubectl apply -f kubernetes/observability/observability.yaml
    kubectl wait --for=create crd/servicemonitors.monitoring.coreos.com --timeout=15m
@@ -269,8 +281,15 @@ Do steps 1 and 2, and these instead of steps 3 and 4:
    kubectl apply -f kubernetes/core/argocd-apps.yaml -f kubernetes/apps/apps.yaml
    ```
 
-6. If an app stays `OutOfSync` because its sync failed, sync it again in ArgoCD.
-7. In the Tailscale admin console, remove the old devices of the cluster and approve the routes of the new
+6. Turn off the Plex backup right away. Plex starts empty now, and must not overwrite the good copy on the NAS:
+
+   ```bash
+   kubectl -n media wait --for=create cronjob/plex-config-backup --timeout=30m
+   kubectl -n media patch cronjob plex-config-backup -p '{"spec":{"suspend":true}}'
+   ```
+
+7. If an app stays `OutOfSync` because its sync failed, sync it again in ArgoCD.
+8. In the Tailscale admin console, remove the old devices of the cluster and approve the routes of the new
    ones.
 
 Continue with step 5. Gatus already has a new volume there, so only do the part about Plex.
