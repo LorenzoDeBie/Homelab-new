@@ -130,12 +130,26 @@
         'talos',
       ],
     },
+    {
+      // These CRDs must match what Cilium supports: see core/gateway-api/application.yaml.
+      matchPackageNames: [
+        'https://github.com/kubernetes-sigs/gateway-api',
+      ],
+      automerge: false,
+      minimumReleaseAge: null, // git tags have no release dates
+    },
   ],
   'helm-values': {
     managerFilePatterns: [
       '/kubernetes/.+/values\\.yaml$/',
       // Inline Helm values in ArgoCD Applications (e.g. cloudflared).
       '/kubernetes/.+/application\\.yaml$/',
+    ],
+  },
+  // Charts that an ArgoCD Application uses directly (e.g. alloy).
+  argocd: {
+    managerFilePatterns: [
+      '/kubernetes/.+application\\.yaml$/',
     ],
   },
   terraform: {
