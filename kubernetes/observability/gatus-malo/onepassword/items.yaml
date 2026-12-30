@@ -1,0 +1,19 @@
+# The 1Password operator creates a Secret with the same name from each item. The field names are the keys.
+---
+apiVersion: onepassword.com/v1
+kind: OnePasswordItem
+metadata:
+  name: gatus-malo-telegram
+spec:
+  itemPath: vaults/r5op5tgq4nses4nf5uv7wy7a54/items/ucrosfbbhhz5zxfhw4aiuau4bq
+---
+apiVersion: onepassword.com/v1
+kind: OnePasswordItem
+metadata:
+  name: gatus-malo-endpoints-repo
+  namespace: argocd
+  # The operator copies the labels to the Secret.
+  labels:
+    argocd.argoproj.io/secret-type: repository
+spec:
+  itemPath: vaults/r5op5tgq4nses4nf5uv7wy7a54/items/sr7wfrf2f6hkpxyehu5bs3a3di
