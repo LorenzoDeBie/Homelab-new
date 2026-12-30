@@ -1,0 +1,130 @@
+# Shared by all checks below.
+defaults: &defaults
+  interval: 60s
+  conditions:
+    - "[STATUS] == 200"
+  alerts:
+    - type: telegram
+
+gatus:
+  image:
+    repository: twinproduction/gatus
+    tag: v5.38.0@sha256:085ed63da963728965d00a3c78aa6167e3bf135218485b893201758e079e8415
+
+  # SQLite on a ReadWriteOnce volume: stop the old pod before starting the new one.
+  deployment:
+    strategy: Recreate
+
+  # The only node with local-path storage.
+  nodeSelector:
+    kubernetes.io/hostname: talos-wk01
+
+  # Uptime history and open alerts, so a restart doesn't send them again. Not backed up.
+  persistence:
+    enabled: true
+    storageClassName: local-path
+    size: 1Gi
+
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      memory: 128Mi
+
+  # The same bot as Alertmanager.
+  env:
+    TELEGRAM_BOT_TOKEN:
+      valueFrom:
+        secretKeyRef:
+          name: alertmanager-telegram
+          key: bot-token
+
+  config:
+    storage:
+      type: sqlite
+      path: /data/gatus.db
+
+    alerting:
+      telegram:
+        token: ${TELEGRAM_BOT_TOKEN}
+        id: "8472055654"
+        default-alert:
+          failure-threshold: 3
+          success-threshold: 2
+          send-on-resolved: true
+
+    # Quiet hours, the same as Alertmanager: checks keep running, but an app only alerts if it is still down at 08:00.
+    maintenance:
+      start: "23:00"
+      duration: 9h
+      timezone: Europe/Brussels
+
+    # Apps behind Authentik are checked on their service, because Authentik answers on their
+    # hostname even when the app is down.
+    endpoints:
+      - name: Plex
+        group: Media
+        url: http://plex.media.svc.cluster.local:32400/identity
+        <<: *defaults
+      - name: Seerr
+        group: Media
+        url: https://seerr.int.lorenzodebie.be/api/v1/status
+        <<: *defaults
+      - name: Sonarr
+        group: Media
+        url: http://sonarr.media.svc.cluster.local:8989/ping
+        <<: *defaults
+      - name: Radarr
+        group: Media
+        url: http://radarr.media.svc.cluster.local:7878/ping
+        <<: *defaults
+      - name: Bazarr
+        group: Media
+        url: http://bazarr.media.svc.cluster.local:6767/api/system/ping
+        <<: *defaults
+      - name: Tautulli
+        group: Media
+        url: http://tautulli.media.svc.cluster.local:8181/status
+        <<: *defaults
+
+      - name: Prowlarr
+        group: Downloads
+        url: http://prowlarr.media.svc.cluster.local:9696/ping
+        <<: *defaults
+      - name: qBittorrent
+        group: Downloads
+        url: http://qbittorrent-app.media.svc.cluster.local:8080
+        <<: *defaults
+      - name: NZBGet
+        group: Downloads
+        url: http://nzbget.media.svc.cluster.local:6789
+        <<: *defaults
+
+      - name: ArgoCD
+        group: Infrastructure
+        url: https://argocd.int.lorenzodebie.be/healthz
+        <<: *defaults
+      - name: Authentik
+        group: Infrastructure
+        url: https://auth.int.lorenzodebie.be/-/health/ready/
+        <<: *defaults
+      - name: Grafana
+        group: Infrastructure
+        url: https://grafana.int.lorenzodebie.be/api/health
+        <<: *defaults
+      - name: Homepage
+        group: Infrastructure
+        url: http://homepage.media.svc.cluster.local:3000/api/healthcheck
+        headers:
+          Host: home.int.lorenzodebie.be
+        <<: *defaults
+
+      - name: Plex
+        group: Public
+        url: https://plex.lorenzodebie.be/identity
+        <<: *defaults
+      - name: Seerr
+        group: Public
+        url: https://requests.lorenzodebie.be/api/v1/status
+        <<: *defaults
