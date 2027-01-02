@@ -1,7 +1,8 @@
-# Tailscale Connector - subnet router and exit node for the homelab networks.
-# Two replicas on different nodes, so remote access keeps working while a node is
-# drained or rebooted. Tailscale fails the subnet routes over to the other replica.
-# Don't count on that for an exit node picked by hand: pick the other one instead.
+# Tailscale Connector - exit node. Two replicas on different nodes, so there is another one to
+# pick while a node is drained or rebooted.
+#
+# It doesn't route the homelab networks: subnet-router.yaml does. The name dates from when it did.
+# Renaming it would create new devices, and everyone would have to pick their exit node again.
 apiVersion: tailscale.com/v1alpha1
 kind: Connector
 metadata:
@@ -14,10 +15,6 @@ spec:
   # Tag for ACL matching and auto-approval
   tags:
     - tag:k8s-subnet
-  subnetRouter:
-    advertiseRoutes:
-      - "192.168.30.0/24"
-      - "192.168.40.0/24"
   exitNode: true
 ---
 # Never run both replicas on the same node

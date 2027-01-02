@@ -73,6 +73,17 @@ jobs:
       - name: Check that the cluster is healthy before
         run: bash "$RUNNER_TEMP/health"
 
+      # When the node that runs the active subnet router reboots, the connection moves to
+      # another router and goes silent. The Talos code in the provider waits for that node on
+      # it, and can give up after 15 minutes without noticing. This closes a dead connection
+      # after about 45 seconds when it's idle (keepalive), or 2 to 3 minutes when data is still
+      # unanswered (retries2). The provider then reconnects. Remove it when the provider is
+      # built with Talos v1.14.1 or later, which does this by itself.
+      - name: Notice lost connections quickly
+        run: |
+          sudo sysctl -w net.ipv4.tcp_keepalive_time=15 net.ipv4.tcp_keepalive_intvl=5 \
+            net.ipv4.tcp_keepalive_probes=6 net.ipv4.tcp_retries2=8
+
       # Terraform does one node at a time: the depends_on in main.tf sets the order.
       # The plan file holds the cluster's keys: never upload it.
       - name: Apply

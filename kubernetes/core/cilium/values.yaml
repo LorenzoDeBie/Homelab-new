@@ -81,7 +81,7 @@ cilium:
         enabled: true
         trustCRDsExist: true
 
-  # Required for Tailscale Connector subnet routing
+  # Required for Tailscale subnet routing
   # When Cilium replaces kube-proxy, socket LB bypass is needed
   # so Tailscale firewall rules (netfilter) work correctly
   socketLB:
