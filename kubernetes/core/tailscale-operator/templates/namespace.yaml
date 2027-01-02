@@ -1,5 +1,5 @@
 # Tailscale namespace with privileged Pod Security policy
-# Required for the subnet router Connector which needs privileged containers
+# Required for the subnet routers and the exit node, which need privileged containers
 # for sysctls (net.ipv4.ip_forward) and networking capabilities
 apiVersion: v1
 kind: Namespace

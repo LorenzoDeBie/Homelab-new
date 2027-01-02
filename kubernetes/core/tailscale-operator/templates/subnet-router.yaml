@@ -1,0 +1,76 @@
+# Subnet router for the homelab networks: remote access, and the way in for GitHub Actions.
+#
+# One on every node, as a DaemonSet, because a drain leaves DaemonSet pods alone. So the router
+# that carries the traffic keeps running until its node reboots. The operator can't do this: a
+# drain evicts its Connector pods, which cuts every open connection. Another router can't take
+# those over, because each one sends the traffic from its own address. That broke Talos upgrades
+# halfway through a drain.
+#
+# One router carries the traffic. When it stops, Tailscale moves the routes to another one.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: subnet-router
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: subnet-router
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: subnet-router
+    spec:
+      automountServiceAccountToken: false
+      tolerations:
+        - key: node-role.kubernetes.io/control-plane
+          operator: Exists
+          effect: NoSchedule
+      containers:
+        - name: tailscale
+          image: "{{ .Values.subnetRouter.image.repository }}:{{ .Values.subnetRouter.image.tag }}"
+          env:
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+            - name: OAUTH_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: operator-oauth
+                  key: client_secret
+            # An OAuth secret makes an ephemeral device: every start is a new one, and it logs out
+            # when it stops. So there is no state to keep and nothing to clean up.
+            - name: TS_AUTHKEY
+              value: "$(OAUTH_CLIENT_SECRET)?preauthorized=true"
+            - name: TS_KUBE_SECRET
+              value: ""
+            - name: TS_HOSTNAME
+              value: "homelab-subnet-$(NODE_NAME)"
+            # The tag auto-approves the routes in the tailnet policy
+            - name: TS_EXTRA_ARGS
+              value: --advertise-tags=tag:k8s-subnet
+            - name: TS_ROUTES
+              value: {{ join "," .Values.subnetRouter.routes | quote }}
+            # Route in the kernel, which needs the privileged container
+            - name: TS_USERSPACE
+              value: "false"
+            # Talos has no iptables, only nftables. Without this, Tailscale picks iptables and
+            # forwards nothing, while the pod still looks healthy.
+            - name: TS_DEBUG_FIREWALL_MODE
+              value: auto
+            - name: TS_ENABLE_HEALTH_CHECK
+              value: "true"
+          ports:
+            - name: health
+              containerPort: 9002
+          # Ready once it has a tailnet address. Says nothing about the routes.
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: health
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+          securityContext:
+            privileged: true
